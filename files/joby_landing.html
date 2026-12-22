@@ -139,20 +139,43 @@ footer p{font-size:12px;color:rgba(255,255,255,.3)}
 .footer-credit a{color:rgba(244,122,31,.9);font-weight:600;transition:color .2s}
 .footer-credit a:hover{color:var(--o)}
 
+/* ── PREMIUM ── */
+.premium{background:var(--dark);padding:70px 6%}
+.prem-inner{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:start}
+.prem-inner a{white-space:nowrap;flex-shrink:0;margin-left:12px}
+
 /* ── RESPONSIVE ── */
+.nav-cta{white-space:nowrap}
+@media(max-width:1100px){
+  .prob-inner,.sol-inner,.ben-inner,.exp-inner{grid-template-columns:1fr;gap:36px}
+}
 @media(max-width:900px){
-  .hero,.prob-inner,.sol-inner,.ben-inner,.exp-inner,.cta-final{grid-template-columns:1fr}
+  .hero,.cta-final,.prem-inner{grid-template-columns:1fr;gap:40px}
   .prob-cards,.sol-cards,.ben-grid,.proc-steps,.exp-grid,.planes-grid{grid-template-columns:1fr 1fr}
+  .proc-steps{row-gap:32px}
   .proc-steps::before{display:none}
   .hero-visual{display:none}
   nav .nav-links{display:none}
-}
-@media(max-width:540px){
-  .prob-cards,.sol-cards,.ben-grid,.exp-grid,.planes-grid{grid-template-columns:1fr}
-  .proc-steps{grid-template-columns:1fr 1fr}
-  .planes-header{flex-direction:column;align-items:flex-start;gap:8px}
-  footer{flex-direction:column;gap:12px;text-align:center}
+  footer{flex-direction:column;gap:16px;text-align:center}
   .footer-links{justify-content:center}
+  .footer-links a{font-size:14px;padding:10px 4px}
+}
+@media(max-width:600px){
+  nav{padding:12px 20px}
+  .nav-logo img{width:110px;object-fit:cover;display:block}
+  .hero,.problema,.solucion,.beneficios,.proceso,.expansion,.planes,.premium,.cta-final{padding:48px 20px}
+  .hero h1 br,.cta-final h2 br{display:none}
+  .hero-btns,.cta-right{flex-direction:column;align-items:stretch}
+  .btn-o,.btn-g{justify-content:center;text-align:center}
+  .hero-stats{gap:12px;justify-content:space-between}
+  .hs-l{font-size:12px}
+  .prob-cards,.sol-cards,.ben-grid,.planes-grid{grid-template-columns:1fr}
+  .prob-card h4,.sol-card h4,.ben-card h4,.proc-step h4,.plan-body h4{font-size:16px}
+  .prob-card p,.sol-card p,.ben-card p,.proc-step p,.plan-body p{font-size:14px}
+  .proc-title{margin-bottom:32px}
+  .proc-step{padding:0 8px}
+  .exp-status{font-size:12px}
+  .cta-wa{justify-content:center}
 }
 </style>
 </head>
@@ -174,7 +197,7 @@ footer p{font-size:12px;color:rgba(255,255,255,.3)}
 <section class="hero">
   <div>
     <div class="hero-badge"><span class="bdot"></span> Ya disponible · San Nicolás</div>
-    <h1>Contratá profesionales<br>de confianza para<br><span>lo que necesités.</span></h1>
+    <h1>Contratá profesionales <br>de confianza para <br><span>lo que necesités.</span></h1>
     <p class="hero-sub">Joby conecta a quienes necesitan un servicio con trabajadores de su localidad. Rápido, directo y sin complicaciones.</p>
     <div class="hero-btns">
       <a href="/app" class="btn-o">Usar JOBY en la web →</a>
@@ -460,9 +483,9 @@ footer p{font-size:12px;color:rgba(255,255,255,.3)}
 </section>
 
 <!-- ── PREMIUM TRABAJADORES ── -->
-<section style="background:var(--dark);padding:70px 6%">
+<section class="premium">
   <div style="max-width:1100px;margin:0 auto">
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:start">
+    <div class="prem-inner">
       <div>
         <div class="sec-tag dark">Para trabajadores</div>
         <h2 class="sec-title" style="color:white">Destacate con<br>Joby Premium</h2>
@@ -498,7 +521,7 @@ footer p{font-size:12px;color:rgba(255,255,255,.3)}
         <div style="background:rgba(255,255,255,.05);border:1px solid rgba(244,122,31,.2);border-radius:20px;padding:22px 24px;display:flex;align-items:center;justify-content:space-between">
           <div>
             <div style="font-size:11px;color:rgba(255,255,255,.4);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Mensual</div>
-            <div style="font-size:34px;font-weight:900;color:white;line-height:1">USD 3<span style="font-size:14px;font-weight:500;color:rgba(255,255,255,.4)">/mes</span></div>
+            <div style="font-size:clamp(26px,7.5vw,34px);font-weight:900;color:white;line-height:1">USD 3<span style="font-size:14px;font-weight:500;color:rgba(255,255,255,.4)">/mes</span></div>
           </div>
           <a href="https://play.google.com/store/apps/details?id=com.joby.loby&hl=es_AR" style="background:rgba(244,122,31,.15);color:var(--o);padding:10px 20px;border-radius:30px;font-size:13px;font-weight:700;border:1px solid rgba(244,122,31,.3)">Elegir →</a>
         </div>
@@ -506,7 +529,7 @@ footer p{font-size:12px;color:rgba(255,255,255,.3)}
           <div style="position:absolute;top:-13px;left:20px;background:var(--o);color:white;font-size:11px;font-weight:700;padding:4px 14px;border-radius:20px">Ahorrás USD 3</div>
           <div>
             <div style="font-size:11px;color:rgba(255,255,255,.4);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Semestral</div>
-            <div style="font-size:34px;font-weight:900;color:white;line-height:1">USD 15<span style="font-size:14px;font-weight:500;color:rgba(255,255,255,.4)">/6 meses</span></div>
+            <div style="font-size:clamp(26px,7.5vw,34px);font-weight:900;color:white;line-height:1">USD 15<span style="font-size:14px;font-weight:500;color:rgba(255,255,255,.4)">/6 meses</span></div>
             <div style="font-size:11px;color:rgba(255,255,255,.3);margin-top:5px">USD 2,50/mes · en vez de USD 18</div>
           </div>
           <a href="https://play.google.com/store/apps/details?id=com.joby.loby&hl=es_AR" style="background:var(--o);color:white;padding:10px 20px;border-radius:30px;font-size:13px;font-weight:700">Elegir →</a>
@@ -515,7 +538,7 @@ footer p{font-size:12px;color:rgba(255,255,255,.3)}
           <div style="position:absolute;top:-13px;left:20px;background:var(--o);color:white;font-size:11px;font-weight:700;padding:4px 14px;border-radius:20px">Ahorrás USD 11</div>
           <div>
             <div style="font-size:11px;color:rgba(255,255,255,.4);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Anual</div>
-            <div style="font-size:34px;font-weight:900;color:white;line-height:1">USD 25<span style="font-size:14px;font-weight:500;color:rgba(255,255,255,.4)">/año</span></div>
+            <div style="font-size:clamp(26px,7.5vw,34px);font-weight:900;color:white;line-height:1">USD 25<span style="font-size:14px;font-weight:500;color:rgba(255,255,255,.4)">/año</span></div>
             <div style="font-size:11px;color:rgba(255,255,255,.3);margin-top:5px">USD 2,08/mes · en vez de USD 36</div>
           </div>
           <a href="https://play.google.com/store/apps/details?id=com.joby.loby&hl=es_AR" style="background:var(--o);color:white;padding:10px 20px;border-radius:30px;font-size:13px;font-weight:700">Elegir →</a>
@@ -529,7 +552,7 @@ footer p{font-size:12px;color:rgba(255,255,255,.3)}
 <!-- ── CTA FINAL ── -->
 <section class="cta-final">
   <div>
-    <h2>¿Listo para conectar<br>con los mejores<br>profesionales?</h2>
+    <h2>¿Listo para conectar <br>con los mejores <br>profesionales?</h2>
     <p>Hablemos sobre cómo JOBY puede ayudarte a vos o a tu negocio hoy mismo.</p>
   </div>
   <div class="cta-right">

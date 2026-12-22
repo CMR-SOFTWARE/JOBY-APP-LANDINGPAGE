@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { Icon } from './ui/Icon';
 import { supabase } from '../config/supabase';
-import { PRIVACY_POLICY_URL } from '../constants/locationDisclosure';
+import { PRIVACY_POLICY_URL } from '../constants/legal';
 import { activatePremiumWithGooglePlay } from '../services/playBillingService';
 
 export type PremiumPlanId = 'mensual' | 'semestral' | 'anual';

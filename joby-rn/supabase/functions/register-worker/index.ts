@@ -34,6 +34,8 @@ type ReqBody = {
   password?: string;
   /** DD/MM/AAAA. Se verifica y no se guarda. Las versiones viejas de la app no la envían. */
   birthDate?: string;
+  /** Versión de los términos que aceptó (`src/constants/legal.ts`). */
+  termsVersion?: string;
   /** Imagen opcional (registro sin sesión: el cliente envía base64 y la función sube con service role). */
   profileImageBase64?: string;
   profileImageMime?: string;
@@ -215,6 +217,7 @@ Deno.serve(async (req) => {
         role: 'worker',
         // Sin fecha (versiones viejas de la app) queda sin confirmar y se le pregunta al entrar.
         ...(body.birthDate !== undefined ? { adult_confirmed_at: new Date().toISOString() } : {}),
+        ...(/^\d{4}-\d{2}-\d{2}$/.test(String(body.termsVersion)) ? { terms_version: body.termsVersion } : {}),
       },
     });
 

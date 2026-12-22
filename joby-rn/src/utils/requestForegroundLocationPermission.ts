@@ -1,6 +1,7 @@
 import * as Location from 'expo-location';
 import { Platform, Alert, Linking } from 'react-native';
-import { LOCATION_DISCLOSURE_SUMMARY, PRIVACY_POLICY_URL } from '../constants/locationDisclosure';
+import { PRIVACY_POLICY_URL } from '../constants/legal';
+import { LOCATION_DISCLOSURE_SUMMARY } from '../constants/locationDisclosure';
 
 /**
  * Solicita permiso de ubicación en primer plano tras un aviso en la app (requisito Play / datos sensibles).

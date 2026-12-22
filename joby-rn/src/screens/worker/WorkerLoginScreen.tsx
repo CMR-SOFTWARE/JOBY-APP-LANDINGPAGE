@@ -11,14 +11,13 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  Linking,
   Image,
 } from 'react-native';
 import { Icon } from '../../components/ui/Icon';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import * as ExpoLinking from 'expo-linking';
-import { PRIVACY_POLICY_URL } from '../../constants/locationDisclosure';
+import { LegalLinks } from '../../components/ui/LegalLinks';
 import { workerSupabase } from '../../config/supabase';
 import { refreshWorkerAuthUser } from '../../auth/workerSession';
 import AuthServiceFlutter from '../../services/authServiceFlutter';
@@ -34,7 +33,6 @@ import { webPath, webUrl } from '../../utils/webPath';
  * - Si no existe perfil de trabajador, cierra sesión y muestra error
  */
 const WorkerLoginScreen: React.FC = () => {
-  const TERMS_URL = PRIVACY_POLICY_URL;
   const router = useRouter();
   // No usar las mismas credenciales de prueba que el login cliente/admin (opcional: EXPO_PUBLIC_DEV_WORKER_*)
   const [email, setEmail] = useState(process.env.EXPO_PUBLIC_DEV_WORKER_LOGIN_EMAIL ?? '');
@@ -193,14 +191,6 @@ const WorkerLoginScreen: React.FC = () => {
     router.push('/worker-signup' as any);
   };
 
-  const handleOpenTerms = async () => {
-    try {
-      await Linking.openURL(TERMS_URL);
-    } catch {
-      showError('No se pudo abrir términos y condiciones');
-    }
-  };
-
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="#F6F7F9" />
@@ -305,9 +295,7 @@ const WorkerLoginScreen: React.FC = () => {
                 <Text style={styles.tertiaryLink}>¿No tienes cuenta? Registrarse como trabajador</Text>
               </TouchableOpacity>
 
-              <TouchableOpacity onPress={handleOpenTerms}>
-                <Text style={styles.termsLink}>Ver términos y condiciones</Text>
-              </TouchableOpacity>
+              <LegalLinks />
             </View>
           </ScrollView>
         </KeyboardAvoidingView>
@@ -376,14 +364,6 @@ const styles = StyleSheet.create({
   disabledButton: { opacity: 0.6 },
   primaryButtonText: { fontSize: 16, fontWeight: '700', color: '#FFFFFF' },
   tertiaryLink: { fontSize: 14, color: '#FF7A22', fontWeight: '500', marginTop: 10, textAlign: 'center' },
-  termsLink: {
-    fontSize: 13,
-    color: '#6B7280',
-    fontWeight: '500',
-    marginTop: 10,
-    textAlign: 'center',
-    textDecorationLine: 'underline',
-  },
   errorBanner: {
     width: '100%', backgroundColor: 'rgba(220,38,38,0.9)', borderRadius: 12,
     paddingVertical: 12, paddingHorizontal: 16, marginBottom: 16,

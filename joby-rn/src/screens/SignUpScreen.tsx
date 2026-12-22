@@ -13,7 +13,6 @@ import {
   ScrollView,
   Modal,
   ActivityIndicator,
-  Linking,
 } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import * as ExpoLinking from 'expo-linking';
@@ -22,7 +21,9 @@ import { AntDesign } from '@expo/vector-icons';
 import { Icon } from '../components/ui/Icon';
 import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
-import { LOCATION_DISCLOSURE_SUMMARY, PRIVACY_POLICY_URL } from '../constants/locationDisclosure';
+import { LegalLinks } from '../components/ui/LegalLinks';
+import { TERMS_VERSION } from '../constants/legal';
+import { LOCATION_DISCLOSURE_SUMMARY } from '../constants/locationDisclosure';
 import { openPrivacyPolicy, requestForegroundLocationPermissionAfterInAppDisclosure } from '../utils/requestForegroundLocationPermission';
 import { supabase } from '../config/supabase';
 import { refreshAuthUser } from '../auth/session';
@@ -36,7 +37,6 @@ import { webPath, webUrl } from '../utils/webPath';
 WebBrowser.maybeCompleteAuthSession();
 
 const SignUpScreen = () => {
-  const TERMS_URL = PRIVACY_POLICY_URL;
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -81,7 +81,7 @@ const SignUpScreen = () => {
       return;
     }
     if (!acceptedTerms) {
-      showError('Debes aceptar los términos y condiciones para registrarte');
+      showError('Aceptá los términos y la política de privacidad para registrarte');
       return;
     }
 
@@ -93,7 +93,7 @@ const SignUpScreen = () => {
         email: email.trim(),
         password,
         // Se guarda cuándo confirmó ser mayor, no la fecha de nacimiento.
-        options: { data: { adult_confirmed_at: new Date().toISOString() } },
+        options: { data: { adult_confirmed_at: new Date().toISOString(), terms_version: TERMS_VERSION } },
       });
 
       // Si el email ya existe en auth (ej: es un trabajador que también quiere ser cliente)
@@ -223,7 +223,7 @@ const SignUpScreen = () => {
   const handleGoogleSignup = async () => {
     try {
       if (!acceptedTerms) {
-        showError('Debes aceptar los términos y condiciones para registrarte');
+        showError('Aceptá los términos y la política de privacidad para registrarte');
         return;
       }
       setIsLoading(true);
@@ -292,14 +292,6 @@ const SignUpScreen = () => {
       showError(error.message || 'No se pudo iniciar sesión con Google');
     } finally {
       setIsLoading(false);
-    }
-  };
-
-  const handleOpenTerms = async () => {
-    try {
-      await Linking.openURL(TERMS_URL);
-    } catch {
-      showError('No se pudo abrir términos y condiciones');
     }
   };
 
@@ -439,6 +431,8 @@ const SignUpScreen = () => {
 
                 <View style={styles.termsContainer}>
                   <TouchableOpacity
+                    accessibilityRole="checkbox"
+                    aria-checked={acceptedTerms}
                     style={styles.checkboxRow}
                     onPress={() => setAcceptedTerms((prev) => !prev)}
                     activeOpacity={0.8}
@@ -446,12 +440,9 @@ const SignUpScreen = () => {
                     <View style={[styles.checkbox, acceptedTerms && styles.checkboxChecked]}>
                       {acceptedTerms ? <Icon name="check" size={16} color="#FFFFFF" /> : null}
                     </View>
-                    <Text style={styles.termsText}>Acepto los términos y condiciones</Text>
+                    <Text style={styles.termsText}>Acepto los términos y condiciones y la política de privacidad</Text>
                   </TouchableOpacity>
-
-                  <TouchableOpacity onPress={handleOpenTerms}>
-                    <Text style={styles.termsLink}>Ver términos y condiciones</Text>
-                  </TouchableOpacity>
+                  <LegalLinks />
                 </View>
 
                 <TouchableOpacity
@@ -633,6 +624,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   checkboxRow: {
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
   },
@@ -660,12 +652,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 13,
     color: '#374151',
-  },
-  termsLink: {
-    color: '#4B5563',
-    textDecorationLine: 'underline',
-    fontSize: 13,
-    fontWeight: '500',
   },
   // Location modal
   locationOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20 },

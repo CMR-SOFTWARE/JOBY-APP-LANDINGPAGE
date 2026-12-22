@@ -19,7 +19,7 @@ import { refreshAuthUser } from '../auth/session';
 import { refreshWorkerAuthUser } from '../auth/workerSession';
 import { CHILD_SAFETY_STANDARDS, SAFETY_EMAIL } from '../constants/childSafety';
 import { deleteAccount, REPORT_CATEGORIES, sendReport, type ReportCategory } from '../services/safetyService';
-import { openPrivacyPolicy } from '../utils/requestForegroundLocationPermission';
+import { LegalLinks } from '../components/ui/LegalLinks';
 import { PressableScale } from '../components/ui/PressableScale';
 import { COLORS } from '../utils/constants';
 import { BackButton } from '../components/ui/BackButton';
@@ -225,9 +225,7 @@ export default function SafetyScreen() {
           <Text style={styles.hint}>
             Eliminar la cuenta no cancela una suscripción Premium: hacelo desde Google Play.
           </Text>
-          <Text style={styles.link} onPress={openPrivacyPolicy}>
-            Política de privacidad
-          </Text>
+          <LegalLinks />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

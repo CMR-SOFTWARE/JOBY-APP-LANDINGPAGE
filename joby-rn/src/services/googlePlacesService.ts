@@ -13,7 +13,9 @@ export interface GoogleGeocodeResult {
 type NearbySearchParams = {
   lat: number;
   lng: number;
-  type: string;
+  /** Categoría de Google. Si el rubro no tiene una, se manda `area` y el servidor busca por palabra. */
+  type?: string;
+  area?: string;
   radius?: number;
 };
 
@@ -106,7 +108,7 @@ export class GooglePlacesService {
 
   /** Repetir la misma búsqueda mientras la app está abierta no gasta otra consulta. */
   static async nearbySearchWithMeta(params: NearbySearchParams): Promise<PlacesSearchResponse> {
-    const key = JSON.stringify([params.lat, params.lng, params.type, params.radius]);
+    const key = JSON.stringify([params.lat, params.lng, params.type, params.area, params.radius]);
     const known = searches.get(key);
     if (known) return known;
     const search = this.fetchNearby(params);
@@ -123,6 +125,7 @@ export class GooglePlacesService {
         lat: params.lat,
         lng: params.lng,
         type: params.type,
+        area: params.area,
         radius: params.radius ?? 5000,
       });
 

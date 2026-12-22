@@ -1,5 +1,6 @@
-import NearbyWorkersWeb from '../../src/screens/client/NearbyWorkersWeb';
+import { Redirect } from 'expo-router';
 
-export default function NearbyWorkersPage() {
-  return <NearbyWorkersWeb />;
+/** Pantalla vieja con datos de ejemplo: los enlaces guardados van a la real. */
+export default function OldPage() {
+  return <Redirect href="/client/home" />;
 }

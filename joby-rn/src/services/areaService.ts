@@ -1,4 +1,5 @@
 import { supabase } from '../config/supabase';
+import { newId } from '../utils/newId';
 import { liveRows, type LiveError } from './liveTable';
 import { AreaModel, areaFromRow, areaToRow } from '../models/AreaModel';
 
@@ -32,11 +33,8 @@ export class AreaService {
   }
 
   static async addArea(area: AreaModel): Promise<void> {
-    const data = areaToRow(area);
-    console.log('Creando área con datos:', data);
-    const { error } = await supabase.from(TABLE).insert(data);
+    const { error } = await supabase.from(TABLE).insert({ id: newId(), ...areaToRow(area) });
     if (error) throw error;
-    console.log('Área creada exitosamente en Supabase');
   }
 
   static async updateArea(area: AreaModel): Promise<void> {

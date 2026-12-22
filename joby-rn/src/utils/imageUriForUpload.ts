@@ -67,28 +67,18 @@ export async function profileSourceToBase64(
 }
 
 /**
- * Convierte URI o Blob listo para `storage.upload` (sesión autenticada).
+ * Imagen lista para `storage.upload`. En Android/iOS va como ArrayBuffer:
+ * React Native no puede crear un Blob a partir de bytes y la subida fallaba.
  */
-export async function sourceToBlobForStorage(source: string | Blob, contentTypeHint?: string): Promise<Blob> {
-  if (typeof source !== 'string') {
-    return source;
+export async function imageForUpload(
+  source: string | Blob,
+  mimeHint?: string
+): Promise<{ body: Blob | ArrayBuffer; contentType: string; size: number }> {
+  if (typeof source === 'string' && Platform.OS !== 'web' && isDeviceLocalUri(source)) {
+    const base64 = await readAsStringAsync(source, { encoding: EncodingType.Base64 });
+    const bytes = base64ToUint8Array(base64);
+    return { body: bytes.buffer as ArrayBuffer, contentType: mimeHint?.trim() || 'image/jpeg', size: bytes.byteLength };
   }
-
-  if (Platform.OS === 'web') {
-    const r = await fetch(source);
-    return r.blob();
-  }
-
-  if (isDeviceLocalUri(source)) {
-    const base64 = await readAsStringAsync(source, {
-      encoding: EncodingType.Base64,
-    });
-    const mime = contentTypeHint?.trim() || 'image/jpeg';
-    const buf = base64ToUint8Array(base64);
-    // Copia a un ArrayBuffer “estándar” para compatibilidad con el tipo BlobPart en TS 5.6+.
-    return new Blob([new Uint8Array(buf)], { type: mime });
-  }
-
-  const r = await fetch(source);
-  return r.blob();
+  const blob = typeof source === 'string' ? await (await fetch(source)).blob() : source;
+  return { body: blob, contentType: blob.type || mimeHint?.trim() || 'image/jpeg', size: blob.size };
 }

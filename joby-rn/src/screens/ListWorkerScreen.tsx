@@ -19,7 +19,8 @@ import { Icon } from '../components/ui/Icon';
 import { displayImageUrl } from '../utils/displayImageUrl';
 import { WorkerModel, workerPremiumVigente } from '../models/WorkerModel';
 import { WorkerService, type GetWorkersByAreaMeta } from '../services/workerService';
-import { locationStore } from '../stores/locationStore';
+import { useClientLocation } from '../stores/locationStore';
+import { LocationModal } from '../components/LocationModal';
 import { COLORS } from '../utils/constants';
 import { AVAILABLE_CITIES } from '../services/locationServiceFlutter';
 import { getAuthUser } from '../auth/session';
@@ -32,6 +33,8 @@ type FilterType = typeof FILTERS[number];
 const MANUAL_DEFAULT_CITY = 'San Nicolás de los Arroyos';
 const MANUAL_DEFAULT_PROVINCE = 'Buenos Aires';
 const DEFAULT_RADIUS_METERS = 5000;
+/** Cada foto de un local gasta una consulta a Google: se muestran de a pocos. */
+const PLACES_STEP = 5;
 
 const PLACES_UNAVAILABLE = 'Por ahora no podemos mostrar los locales de la zona. Probá de nuevo más tarde.';
 
@@ -130,18 +133,20 @@ const findKnownCity = (city?: string, province?: string) =>
 const getFirstParam = (value?: string | string[]): string =>
   Array.isArray(value) ? (value[0] || '') : (value || '');
 
-const resolveGooglePlaceType = (areaName: string): string => {
+/** undefined si Google no tiene una categoría para el rubro: ahí se busca por palabra. */
+const resolveGooglePlaceType = (areaName: string): string | undefined => {
   const normalized = normalizeText(areaName);
   const matched = AREA_GOOGLE_TYPE_RULES.find((rule) =>
     rule.keys.some((k) => normalized.includes(normalizeText(k)))
   );
-  return matched?.type || 'establishment';
+  return matched?.type;
 };
 
 const buildLocationQuery = (city?: string, province?: string): string => {
   const c = (city || '').trim();
   const p = (province || '').trim();
-  return [c, p, 'Argentina'].filter(Boolean).join(', ');
+  // Sin ciudad ni provincia Google devolvería el centro del país.
+  return c || p ? [c, p, 'Argentina'].filter(Boolean).join(', ') : '';
 };
 
 /** Orden de tarjetas: Pro+activo → normal+activo → Pro+desconectado → normal+desconectado */
@@ -176,11 +181,24 @@ const ListWorkerScreen: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [areaLoadMeta, setAreaLoadMeta] = useState<GetWorkersByAreaMeta | null>(null);
   const [places, setPlaces] = useState<GooglePlaceResult[]>([]);
+  const [placesShown, setPlacesShown] = useState(PLACES_STEP);
   const [reloadKey, setReloadKey] = useState(0);
   const [askRegister, setAskRegister] = useState(false);
   const [placesError, setPlacesError] = useState<string | null>(null);
   const [searchText, setSearchText] = useState('');
   const [activeFilter, setActiveFilter] = useState<FilterType>('Todos');
+
+  const { location, ready: locationReady } = useClientLocation();
+  const [showLocationModal, setShowLocationModal] = useState(false);
+  // Vale la elegida en la app; la de la dirección es para enlaces compartidos.
+  const city = location?.city || getFirstParam(params.city);
+  const province = location?.city ? location.province : getFirstParam(params.province);
+  const needsLocation = !city;
+
+  // Sin localidad no hay nada para mostrar: el aviso se abre solo al entrar al rubro.
+  useEffect(() => {
+    if (locationReady && needsLocation) setShowLocationModal(true);
+  }, [locationReady, needsLocation]);
 
   useEffect(() => {
     if (!params.areaId) return;
@@ -193,22 +211,13 @@ const ListWorkerScreen: React.FC = () => {
   }, [params.areaId, reloadKey]);
 
   useEffect(() => {
+    let active = true;
     const loadPlaces = async () => {
       setPlacesError(null);
-      const googleType = resolveGooglePlaceType(params.areaName || '');
-
-      // Si el rubro no tiene mapeo específico, no buscar en Google (evita resultados irrelevantes).
-      if (!googleType || googleType === 'establishment') {
-        setPlaces([]);
-        setPlacesError('Todavía no mostramos locales para este rubro.');
-        return;
-      }
-
-      const selectedLocation = locationStore.get();
-      const paramCity = getFirstParam(params.city);
-      const paramProvince = getFirstParam(params.province);
-      const city = paramCity || selectedLocation?.city;
-      const province = paramProvince || selectedLocation?.province;
+      setPlacesShown(PLACES_STEP);
+      if (!city) return;
+      const areaName = params.areaName || '';
+      const googleType = resolveGooglePlaceType(areaName);
 
       let lat: number | undefined;
       let lng: number | undefined;
@@ -225,29 +234,33 @@ const ListWorkerScreen: React.FC = () => {
         const geocoded = await GooglePlacesService.geocodeAddress(query);
         lat = geocoded?.lat;
         lng = geocoded?.lng;
+        if (!active) return;
       }
 
-      // Fallback: si el geocode falló y el store tiene coords válidas, usarlas.
-      if ((!lat || !lng) && selectedLocation?.lat && selectedLocation?.lng &&
-          selectedLocation.lat !== 0 && selectedLocation.lng !== 0) {
-        lat = selectedLocation.lat;
-        lng = selectedLocation.lng;
+      // Si no se encontró por el nombre, sirven las coordenadas del GPS.
+      if ((!lat || !lng) && location?.lat && location?.lng) {
+        lat = location.lat;
+        lng = location.lng;
       }
 
       if (!lat || !lng) {
         setPlaces([]);
-        setPlacesError(query ? PLACES_UNAVAILABLE : 'Elegí tu ciudad en el inicio para ver los locales de tu zona.');
+        setPlacesError(PLACES_UNAVAILABLE);
         return;
       }
 
       const placesResponse = await GooglePlacesService.nearbySearchWithMeta({
         lat,
         lng,
-        type: googleType,
+        ...(googleType ? { type: googleType } : { area: areaName }),
         radius: DEFAULT_RADIUS_METERS,
       });
+      // Cambió la localidad mientras Google respondía.
+      if (!active) return;
       setPlaces(placesResponse.results);
-      if (placesResponse.error) {
+      if (placesResponse.status === 'UNKNOWN_AREA') {
+        setPlacesError('Todavía no mostramos locales para este rubro.');
+      } else if (placesResponse.error) {
         // El detalle técnico (clave, cuota, red) es para nosotros, no para el cliente.
         console.warn('[Locales de Google]', placesResponse.status ?? '', placesResponse.error);
         setPlacesError(PLACES_UNAVAILABLE);
@@ -257,7 +270,10 @@ const ListWorkerScreen: React.FC = () => {
     };
 
     void loadPlaces();
-  }, [params.areaName, params.city, params.province]);
+    return () => {
+      active = false;
+    };
+  }, [params.areaName, city, province, location?.lat, location?.lng]);
 
   const handleWorkerPress = (worker: WorkerModel) => {
     router.push({
@@ -267,9 +283,8 @@ const ListWorkerScreen: React.FC = () => {
   };
 
 
-  const selectedLocation = locationStore.get();
-  const selectedProvince = normalizeText(getFirstParam(params.province) || selectedLocation?.province);
-  const selectedCity = normalizeText(getFirstParam(params.city) || selectedLocation?.city);
+  const selectedProvince = normalizeText(province);
+  const selectedCity = normalizeText(city);
   const isSelectedDefaultLocation =
     selectedCity === normalizeText(MANUAL_DEFAULT_CITY) &&
     selectedProvince === normalizeText(MANUAL_DEFAULT_PROVINCE);
@@ -396,27 +411,54 @@ const ListWorkerScreen: React.FC = () => {
     if (activeFilter === 'Particular') {
       return filteredWorkers.map((worker) => ({ kind: 'worker', id: worker.id, worker }));
     }
-    if (activeFilter === 'Local') {
-      return [
-        ...filteredWorkers.map((worker) => ({ kind: 'worker' as const, id: worker.id, worker })),
-        ...filteredPlaces.map((place) => ({ kind: 'place' as const, id: place.placeId, place })),
-      ];
-    }
     return [
       ...filteredWorkers.map((worker) => ({ kind: 'worker' as const, id: worker.id, worker })),
-      ...filteredPlaces.map((place) => ({ kind: 'place' as const, id: place.placeId, place })),
+      ...filteredPlaces.slice(0, placesShown).map((place) => ({ kind: 'place' as const, id: place.placeId, place })),
     ];
-  }, [activeFilter, filteredWorkers, filteredPlaces]);
+  }, [activeFilter, filteredWorkers, filteredPlaces, placesShown]);
+
+  const hiddenPlaces = activeFilter === 'Particular' ? 0 : Math.max(filteredPlaces.length - placesShown, 0);
+  const total = listItems.length + hiddenPlaces;
+  // Con la lista vacía el aviso ya sale en el centro.
+  const placesHint = activeFilter !== 'Particular' && places.length === 0 && listItems.length > 0 ? placesError : null;
+
+  const header = (
+    <View style={styles.header}>
+      <BackButton fallback="/client/home" />
+      <Text style={styles.headerTitle}>{params.areaName || 'Trabajadores'}</Text>
+      <View style={styles.placeholder} />
+    </View>
+  );
+
+  if (needsLocation) {
+    return (
+      <View style={styles.container}>
+        <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
+        {header}
+        {locationReady ? (
+          <View style={styles.locationGate}>
+            <Icon name="map-marker-radius-outline" size={56} color="#C2410C" />
+            <Text style={styles.emptyTitle}>Activá tu ubicación</Text>
+            <Text style={styles.emptyText}>
+              Sin tu localidad no podemos mostrarte resultados, porque los particulares y los locales se filtran por zona.
+            </Text>
+            <PressableScale style={styles.locationGateBtn} onPress={() => setShowLocationModal(true)}>
+              <Text style={styles.locationGateBtnText}>Activar ubicación</Text>
+            </PressableScale>
+          </View>
+        ) : (
+          <SkeletonRows />
+        )}
+        <LocationModal visible={showLocationModal} onClose={() => setShowLocationModal(false)} />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
 
-      <View style={styles.header}>
-        <BackButton fallback="/client/home" />
-        <Text style={styles.headerTitle}>{params.areaName || 'Trabajadores'}</Text>
-        <View style={styles.placeholder} />
-      </View>
+      {header}
 
       {/* Search */}
       <View style={styles.searchContainer}>
@@ -446,7 +488,7 @@ const ListWorkerScreen: React.FC = () => {
       <Text style={styles.resultCount}>
         {isLoading
           ? 'Buscando...'
-          : `${listItems.length} ${listItems.length === 1 ? 'resultado encontrado' : 'resultados encontrados'}`}
+          : `${total} ${total === 1 ? 'resultado encontrado' : 'resultados encontrados'}`}
       </Text>
 
       <RegisterPrompt
@@ -467,6 +509,17 @@ const ListWorkerScreen: React.FC = () => {
           maxToRenderPerBatch={8}
           windowSize={7}
           contentContainerStyle={styles.listContent}
+          ListFooterComponent={hiddenPlaces > 0 ? (
+            <PressableScale
+              style={styles.morePlaces}
+              accessibilityRole="button"
+              onPress={() => setPlacesShown((n) => n + PLACES_STEP)}
+            >
+              <Text style={styles.morePlacesText}>Ver más locales</Text>
+            </PressableScale>
+          ) : placesHint ? (
+            <Text style={styles.placesHint}>{placesHint}</Text>
+          ) : null}
           ListEmptyComponent={isLoading ? <SkeletonRows /> : (
             <View style={styles.emptyContainer}>
               <Icon name={areaLoadMeta?.error ? 'wifi-off' : 'account-search-outline'} size={56} color="#C2410C" style={styles.emptyIcon} />
@@ -587,6 +640,28 @@ const styles = StyleSheet.create({
   arrowIcon: { marginLeft: 8 },
 
   // Empty
+  locationGate: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
+  locationGateBtn: {
+    minHeight: 52,
+    justifyContent: 'center',
+    paddingHorizontal: 28,
+    borderRadius: 26,
+    backgroundColor: '#C2410C',
+  },
+  locationGateBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
+  morePlaces: {
+    alignSelf: 'center',
+    minHeight: 48,
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+    marginTop: 4,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    borderColor: '#C2410C',
+    backgroundColor: '#FFFFFF',
+  },
+  placesHint: { color: '#6B7280', fontSize: 14, textAlign: 'center', paddingVertical: 12, paddingHorizontal: 16 },
+  morePlacesText: { color: '#C2410C', fontSize: 15, fontWeight: '700' },
   retry: { marginTop: 16, backgroundColor: '#C2410C', borderRadius: 14, paddingHorizontal: 24, paddingVertical: 14 },
   emptyContainer: { alignItems: 'center', paddingTop: 60, paddingHorizontal: 40 },
   emptyIcon: { marginBottom: 16 },

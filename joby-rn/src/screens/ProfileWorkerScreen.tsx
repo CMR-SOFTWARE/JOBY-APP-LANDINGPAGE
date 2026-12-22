@@ -189,25 +189,26 @@ const ProfileWorkerScreen: React.FC = () => {
           </View>
         </View>
 
-        {/* Points / Streak Card */}
+        {points?.totalPoints ? (
         <View style={s.pointsCard}>
           <View style={s.pointsRow}>
             <View style={s.pointsCol}>
               <Text style={s.pointsLabel}>Puntos</Text>
-              <Text style={s.pointsNumber}>{points?.totalPoints ?? 0}</Text>
+              <Text style={s.pointsNumber}>{points.totalPoints}</Text>
             </View>
             <View style={s.pointsDivider} />
             <View style={s.pointsCol}>
               <Text style={s.pointsLabel}>Racha</Text>
-              <Text style={s.pointsNumber}>{points?.currentStreak ?? 0} días</Text>
+              <Text style={s.pointsNumber}>{points.currentStreak} días</Text>
             </View>
             <View style={s.pointsDivider} />
             <View style={s.pointsCol}>
               <Text style={s.pointsLabel}>Mejor Racha</Text>
-              <Text style={s.pointsNumber}>{points?.longestStreak ?? 0} días</Text>
+              <Text style={s.pointsNumber}>{points.longestStreak} días</Text>
             </View>
           </View>
         </View>
+        ) : null}
 
         {/* Expandable: Description */}
         {worker.description ? (

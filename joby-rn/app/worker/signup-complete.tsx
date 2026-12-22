@@ -1,5 +1,6 @@
-import WorkerSignupScreenComplete from '../../src/screens/worker/WorkerSignupScreenComplete';
+import { Redirect } from 'expo-router';
 
-export default function WorkerSignupCompletePage() {
-  return <WorkerSignupScreenComplete />;
+/** Pantalla vieja con datos de ejemplo: los enlaces guardados van a la real. */
+export default function OldPage() {
+  return <Redirect href="/worker-signup" />;
 }

@@ -29,7 +29,8 @@ import { AreaService } from '../services/areaService';
 import { AdvertisementService } from '../services/advertisementService';
 import { JobService } from '../services/jobService';
 import { PointsService } from '../services/pointsService';
-import storageServiceFlutter from '../services/storageServiceFlutter';
+import { displayImageUrl } from '../utils/displayImageUrl';
+import { pickAndUploadAdImage } from '../services/storageServiceFlutter';
 import { SUPPORT_PHONE } from '../constants/contact';
 import { COLORS } from '../utils/constants';
 import { NotificationService } from '../services/notificationService';
@@ -94,6 +95,8 @@ const HomeAdminScreen: React.FC = () => {
   const [editingAd, setEditingAd] = useState<AdvertisementModel | null>(null);
   const [adNameInput, setAdNameInput] = useState('');
   const [adImageUrlInput, setAdImageUrlInput] = useState('');
+  const [adPhoneInput, setAdPhoneInput] = useState('');
+  const [adLinkInput, setAdLinkInput] = useState('');
   const [isSavingAd, setIsSavingAd] = useState(false);
   const [isUploadingAdImage, setIsUploadingAdImage] = useState(false);
   const [showActionModal, setShowActionModal] = useState(false);
@@ -396,7 +399,7 @@ const HomeAdminScreen: React.FC = () => {
   const handleDeleteArea = (a: AreaModel) => {
     Alert.alert('Eliminar', `¿Eliminar área ${a.name}?`, [
       { text: 'Cancelar', style: 'cancel' },
-      { text: 'Eliminar', style: 'destructive', onPress: () => AreaService.deleteArea(a.id) },
+      { text: 'Eliminar', style: 'destructive', onPress: () => void AreaService.deleteArea(a.id).catch(() => notify('Error', 'No se pudo eliminar el rubro')) },
     ]);
   };
 
@@ -455,7 +458,7 @@ const HomeAdminScreen: React.FC = () => {
   const handleDeleteAd = (ad: AdvertisementModel) => {
     Alert.alert('Eliminar', `¿Eliminar ${ad.name}?`, [
       { text: 'Cancelar', style: 'cancel' },
-      { text: 'Eliminar', style: 'destructive', onPress: () => AdvertisementService.deleteAdvertisement(ad.id) },
+      { text: 'Eliminar', style: 'destructive', onPress: () => void AdvertisementService.deleteAdvertisement(ad.id).catch(() => notify('Error', 'No se pudo eliminar la publicidad')) },
     ]);
   };
 
@@ -463,6 +466,8 @@ const HomeAdminScreen: React.FC = () => {
     setEditingAd(null);
     setAdNameInput('');
     setAdImageUrlInput('');
+    setAdPhoneInput('');
+    setAdLinkInput('');
     setShowAdModal(true);
   };
 
@@ -470,6 +475,8 @@ const HomeAdminScreen: React.FC = () => {
     setEditingAd(ad);
     setAdNameInput(ad.name || '');
     setAdImageUrlInput(ad.imageUrl || '');
+    setAdPhoneInput(ad.phoneNumber || '');
+    setAdLinkInput(ad.link || '');
     setShowAdModal(true);
   };
 
@@ -477,21 +484,11 @@ const HomeAdminScreen: React.FC = () => {
     setIsUploadingAdImage(true);
     try {
       // El carrusel de la app muestra los banners en 2:1.
-      const image = await storageServiceFlutter.pickImageFromGallery([2, 1]);
-      if (!image) {
-        return;
-      }
-
-      const uploadResult = await storageServiceFlutter.uploadAreaImage(image);
-      if (!uploadResult.success || !uploadResult.url) {
-        Alert.alert('Error', uploadResult.error || 'No se pudo subir la imagen');
-        return;
-      }
-
-      setAdImageUrlInput(uploadResult.url);
-      Alert.alert('Imagen subida', 'La imagen de la publicidad se subió correctamente');
-    } catch (e) {
-      Alert.alert('Error', 'No se pudo seleccionar/subir la imagen');
+      const url = await pickAndUploadAdImage([2, 1]);
+      // La vista previa del formulario ya muestra que se subió.
+      if (url) setAdImageUrlInput(url);
+    } catch (e: any) {
+      Alert.alert('Error', e?.message || 'No se pudo subir la imagen');
     } finally {
       setIsUploadingAdImage(false);
     }
@@ -505,6 +502,11 @@ const HomeAdminScreen: React.FC = () => {
       Alert.alert('Campo requerido', 'Ingresá el nombre de la publicidad');
       return;
     }
+    if (!imageUrl) {
+      Alert.alert('Falta la imagen', 'Subí una imagen para la publicidad');
+      return;
+    }
+    const contact = { phoneNumber: adPhoneInput.trim() || undefined, link: adLinkInput.trim() || undefined };
 
     setIsSavingAd(true);
     try {
@@ -513,6 +515,7 @@ const HomeAdminScreen: React.FC = () => {
           ...editingAd,
           name,
           imageUrl,
+          ...contact,
         });
         Alert.alert('Actualizado', 'Publicidad actualizada correctamente');
       } else {
@@ -522,6 +525,7 @@ const HomeAdminScreen: React.FC = () => {
           imageUrl,
           isAvailable: true,
           isExternalUrl: false,
+          ...contact,
         });
         Alert.alert('Creada', 'Publicidad agregada correctamente');
       }
@@ -1325,7 +1329,7 @@ const HomeAdminScreen: React.FC = () => {
                 </TouchableOpacity>
               )}
               <TouchableOpacity
-                style={[s.modalCloseBtn, { flex: 1, height: 44, backgroundColor: '#F3F4F6', borderRadius: 8, justifyContent: 'center', alignItems: 'center', alignSelf: 'auto' }]}
+                style={[s.modalCloseBtn, { flex: 1, height: 44, marginTop: 0, backgroundColor: '#F3F4F6', borderRadius: 24, justifyContent: 'center', alignItems: 'center', alignSelf: 'auto' }]}
                 onPress={() => setShowDetailModal(false)}
               >
                 <Text style={[s.modalCloseBtnText, { color: '#6B7280' }]}>Cerrar</Text>
@@ -1368,7 +1372,7 @@ const HomeAdminScreen: React.FC = () => {
                 <Text style={s.approveBtnText}>{isSavingArea ? 'Guardando...' : 'Guardar'}</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[s.modalCloseBtn, { flex: 1, height: 44, backgroundColor: '#F3F4F6', borderRadius: 8, justifyContent: 'center', alignItems: 'center', alignSelf: 'auto' }]}
+                style={[s.modalCloseBtn, { flex: 1, height: 44, marginTop: 0, backgroundColor: '#F3F4F6', borderRadius: 24, justifyContent: 'center', alignItems: 'center', alignSelf: 'auto' }]}
                 onPress={() => setShowAreaModal(false)}
               >
                 <Text style={[s.modalCloseBtnText, { color: '#6B7280' }]}>Cerrar</Text>
@@ -1380,7 +1384,7 @@ const HomeAdminScreen: React.FC = () => {
 
       <Modal visible={showAdModal} transparent animationType="fade" onRequestClose={() => setShowAdModal(false)}>
         <View style={s.modalOverlay}>
-          <View style={s.modalContent}>
+          <ScrollView style={s.formModal} contentContainerStyle={s.formModalContent} keyboardShouldPersistTaps="handled">
             <Text style={s.modalTitle}>{editingAd ? 'Editar Publicidad' : 'Nueva Publicidad'}</Text>
 
             <Text style={s.editLabel}>Nombre</Text>
@@ -1392,13 +1396,13 @@ const HomeAdminScreen: React.FC = () => {
               placeholderTextColor="#9CA3AF"
             />
 
-            <Text style={s.editLabel}>Imagen (URL)</Text>
+            <Text style={s.editLabel}>Imagen</Text>
             <Text style={s.cardSub}>Medida ideal: 1200 × 600 píxeles (2:1), hasta 5 MB.</Text>
             <TextInput
               style={s.editInput}
               value={adImageUrlInput}
               onChangeText={setAdImageUrlInput}
-              placeholder="https://..."
+              placeholder="Subila con el botón o pegá un enlace"
               placeholderTextColor="#9CA3AF"
             />
 
@@ -1407,15 +1411,35 @@ const HomeAdminScreen: React.FC = () => {
               onPress={handlePickAdImage}
               disabled={isUploadingAdImage}
             >
-              <Text style={s.filterBtnText}>{isUploadingAdImage ? 'Subiendo imagen...' : 'Subir desde galería'}</Text>
+              <Text style={s.filterBtnText}>{isUploadingAdImage ? 'Subiendo imagen...' : 'Subir imagen'}</Text>
             </TouchableOpacity>
 
             {adImageUrlInput ? (
               <Image
-                source={{ uri: adImageUrlInput }}
-                style={{ width: '100%', aspectRatio: 2, borderRadius: 12, marginTop: 12, backgroundColor: '#F3F4F6' }}
+                source={{ uri: displayImageUrl(adImageUrlInput, 800) }}
+                style={{ width: '100%', maxWidth: 360, aspectRatio: 2, borderRadius: 12, marginTop: 12, backgroundColor: '#F3F4F6' }}
               />
             ) : null}
+
+            <Text style={s.editLabel}>WhatsApp (opcional)</Text>
+            <TextInput
+              style={s.editInput}
+              value={adPhoneInput}
+              onChangeText={setAdPhoneInput}
+              placeholder="Ej: 3364123456"
+              placeholderTextColor="#9CA3AF"
+              keyboardType="phone-pad"
+            />
+
+            <Text style={s.editLabel}>Página web o redes (opcional)</Text>
+            <TextInput
+              style={s.editInput}
+              value={adLinkInput}
+              onChangeText={setAdLinkInput}
+              placeholder="Ej: instagram.com/tulocal"
+              placeholderTextColor="#9CA3AF"
+              autoCapitalize="none"
+            />
 
             <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
               <TouchableOpacity
@@ -1426,13 +1450,13 @@ const HomeAdminScreen: React.FC = () => {
                 <Text style={s.approveBtnText}>{isSavingAd ? 'Guardando...' : 'Guardar'}</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[s.modalCloseBtn, { flex: 1, height: 44, backgroundColor: '#F3F4F6', borderRadius: 8, justifyContent: 'center', alignItems: 'center', alignSelf: 'auto' }]}
+                style={[s.modalCloseBtn, { flex: 1, height: 44, marginTop: 0, backgroundColor: '#F3F4F6', borderRadius: 24, justifyContent: 'center', alignItems: 'center', alignSelf: 'auto' }]}
                 onPress={() => setShowAdModal(false)}
               >
                 <Text style={[s.modalCloseBtnText, { color: '#6B7280' }]}>Cerrar</Text>
               </TouchableOpacity>
             </View>
-          </View>
+          </ScrollView>
         </View>
       </Modal>
     </View>
@@ -1544,6 +1568,8 @@ const s = StyleSheet.create({
   // Modal
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', alignItems: 'center', padding: 24 },
   modalContent: { backgroundColor: '#FFFFFF', borderRadius: 24, padding: 24, width: '100%', maxHeight: '80%' },
+  formModal: { flexGrow: 0, backgroundColor: '#FFFFFF', borderRadius: 24, width: '100%', maxWidth: 560, maxHeight: '90%' },
+  formModalContent: { padding: 24 },
   modalTitle: { fontSize: 20, fontWeight: 'bold', color: '#1F2937', marginBottom: 16 },
   modalImageWrap: {
     width: '100%',

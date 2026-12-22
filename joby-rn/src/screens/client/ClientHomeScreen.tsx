@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -15,10 +15,8 @@ import {
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Location from 'expo-location';
 import { PREMIUM_ENABLED } from '../../constants/features';
-import { requestForegroundLocationPermissionAfterInAppDisclosure } from '../../utils/requestForegroundLocationPermission';
-import AvisoUbicacion from '../../components/AvisoUbicacion';
+import { LocationModal } from '../../components/LocationModal';
 import { getAuthUser, refreshAuthUser } from '../../auth/session';
 import AdsCarousel from '../../components/AdsCarousel';
 import { PressableScale } from '../../components/ui/PressableScale';
@@ -26,17 +24,19 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { Entrance } from '../../components/ui/Entrance';
 import { Icon } from '../../components/ui/Icon';
 import { AreaTile } from '../../components/ui/AreaTile';
-import { locationStore } from '../../stores/locationStore';
+import { useClientLocation } from '../../stores/locationStore';
 import { AreaModel } from '../../models/AreaModel';
 import { AdvertisementModel } from '../../models/AdvertisementModel';
 import { AreaService } from '../../services/areaService';
 import { AdvertisementService } from '../../services/advertisementService';
-import LocationServiceFlutter from '../../services/locationServiceFlutter';
+import { NotificationService } from '../../services/notificationService';
 import AuthServiceClient from '../../services/authServiceClient';
 import { COLORS } from '../../utils/constants';
 import { AGE_GATE_ROUTE, isAdultConfirmed } from '../../auth/clientProfile';
 import { BackButton } from '../../components/ui/BackButton';
 import { HelpButton } from '../../components/ui/HelpButton';
+
+let askedForLocation = false;
 
 const ClientHomeScreen: React.FC = () => {
   const router = useRouter();
@@ -53,12 +53,15 @@ const ClientHomeScreen: React.FC = () => {
   const [showLocationModal, setShowLocationModal] = useState(false);
   const [showAdActionModal, setShowAdActionModal] = useState(false);
   const [selectedAd, setSelectedAd] = useState<AdvertisementModel | null>(null);
-  const [manualCity, setManualCity] = useState('');
-  const [manualProvince, setManualProvince] = useState('');
-  const [isUpdatingLocation, setIsUpdatingLocation] = useState(false);
   const [activeBottomTab, setActiveBottomTab] = useState<'inicio' | 'buscar' | 'premium'>('inicio');
-  const [showAvisoUbicacion, setShowAvisoUbicacion] = useState(false);
-  const pendingLocationRef = useRef(false);
+  const { location, ready: locationReady } = useClientLocation();
+
+  // Se pide una vez al entrar; si la rechaza, cada rubro la vuelve a pedir.
+  useEffect(() => {
+    if (!locationReady || location?.city || askedForLocation) return;
+    askedForLocation = true;
+    setShowLocationModal(true);
+  }, [locationReady, location?.city]);
 
   useEffect(() => {
     void refreshAuthUser()
@@ -85,14 +88,13 @@ const ClientHomeScreen: React.FC = () => {
   }, [reloadKey, router]);
 
   const handleAreaPress = (area: AreaModel) => {
-    const selectedLocation = locationStore.get();
     router.push({
       pathname: '/client/workers-by-area' as any,
       params: {
         areaId: area.id,
         areaName: area.name,
-        city: selectedLocation?.city || '',
-        province: selectedLocation?.province || '',
+        city: location?.city || '',
+        province: location?.province || '',
       },
     });
   };
@@ -125,7 +127,7 @@ const ClientHomeScreen: React.FC = () => {
 
   const buildWhatsAppUrl = (ad: AdvertisementModel, normalizedLink: string | null): string | null => {
     if (ad.phoneNumber && ad.phoneNumber.trim().length > 0) {
-      const digits = ad.phoneNumber.replace(/\D/g, '');
+      const digits = NotificationService.normalizePhone(ad.phoneNumber);
       if (!digits) return null;
       return Platform.OS === 'web' ? `https://wa.me/${digits}` : `whatsapp://send?phone=${digits}`;
     }
@@ -166,33 +168,26 @@ const ClientHomeScreen: React.FC = () => {
     });
   };
 
-  const handleAdPress = useCallback((ad: AdvertisementModel) => {
-    setSelectedAd(ad);
-    setShowAdActionModal(true);
-  }, []);
+  const adTargets = (ad: AdvertisementModel) => {
+    const link = normalizeAdLink(ad);
+    const whatsapp = buildWhatsAppUrl(ad, link);
+    return { whatsapp, web: link && link !== whatsapp ? link : null };
+  };
 
-  const handleOpenAdOption = async (option: 'whatsapp' | 'redes' | 'otro') => {
-    if (!selectedAd) {
-      setShowAdActionModal(false);
+  /** Con un solo destino se abre directo; con dos, se pregunta. */
+  const handleAdPress = (ad: AdvertisementModel) => {
+    const { whatsapp, web } = adTargets(ad);
+    if (whatsapp && web) {
+      setSelectedAd(ad);
+      setShowAdActionModal(true);
       return;
     }
+    void openAdDestination(whatsapp ?? web, 'Este anuncio no tiene datos de contacto.');
+  };
 
-    const normalizedLink = normalizeAdLink(selectedAd);
-    const whatsappUrl = buildWhatsAppUrl(selectedAd, normalizedLink);
-    const redesUrl = normalizedLink && !/(wa\.me|whatsapp|mailto:|tel:)/i.test(normalizedLink)
-      ? normalizedLink
-      : null;
-    const otherUrl = normalizedLink;
-
-    if (option === 'whatsapp') {
-      await openAdDestination(whatsappUrl, 'Este anuncio no tiene WhatsApp configurado.');
-    } else if (option === 'redes') {
-      await openAdDestination(redesUrl, 'Este anuncio no tiene redes configuradas.');
-    } else {
-      await openAdDestination(otherUrl, 'Este anuncio no tiene otro enlace configurado.');
-    }
-
+  const handleOpenAdOption = (option: 'whatsapp' | 'web') => {
     setShowAdActionModal(false);
+    if (selectedAd) void openAdDestination(adTargets(selectedAd)[option], 'Este anuncio no tiene datos de contacto.');
   };
 
   const handleBottomInicio = () => {
@@ -213,166 +208,12 @@ const ClientHomeScreen: React.FC = () => {
     router.push('/(user)/premium' as any);
   };
 
-  const getLocationLabel = () => {
-    const loc = locationStore.get();
-    if (!loc) return 'Sin ubicación cargada';
-    if (loc.city && loc.province) return `${loc.city}, ${loc.province}`;
-    if (loc.city) return loc.city;
-    if (loc.province) return loc.province;
-    return 'Localidad no detectada';
-  };
-
-  const openLocationModal = () => {
-    const loc = locationStore.get();
-    setManualCity(loc?.city || '');
-    setManualProvince(loc?.province || '');
-    setShowLocationModal(true);
-  };
-
-  const handleUseCurrentLocation = async () => {
-    setIsUpdatingLocation(true);
-
-    if (Platform.OS === 'web') {
-      if (!navigator.geolocation) {
-        Alert.alert('Ubicación', 'Tu navegador no soporta geolocalización');
-        setIsUpdatingLocation(false);
-        return;
-      }
-      navigator.geolocation.getCurrentPosition(
-        async (pos) => {
-          const lat = pos.coords.latitude;
-          const lng = pos.coords.longitude;
-
-          let city: string | undefined;
-          let province: string | undefined;
-
-          try {
-            const geo = await LocationServiceFlutter.getLocationFromCoordinates(lat, lng);
-            city = geo?.city || undefined;
-            province = geo?.province || undefined;
-          } catch {
-            // noop
-          }
-
-          locationStore.set({
-            lat,
-            lng,
-            city,
-            province,
-          });
-          setManualCity(city || '');
-          setManualProvince(province || '');
-          setShowLocationModal(false);
-          setIsUpdatingLocation(false);
-          Alert.alert('Ubicación actualizada', 'Se guardó tu ubicación actual');
-        },
-        () => {
-          setIsUpdatingLocation(false);
-          Alert.alert('Ubicación', 'No se pudo obtener tu ubicación actual');
-        },
-        { timeout: 12000 }
-      );
-      return;
-    }
-
-    // Verificar si ya tiene permiso; si no, mostrar aviso destacado primero.
-    const { status: existing } = await Location.getForegroundPermissionsAsync();
-    if (existing !== 'granted') {
-      pendingLocationRef.current = true;
-      setIsUpdatingLocation(false);
-      setShowAvisoUbicacion(true);
-      return;
-    }
-
-    await _fetchAndSaveCurrentLocation();
-  };
-
-  const _fetchAndSaveCurrentLocation = async () => {
-    setIsUpdatingLocation(true);
-    try {
-      const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      const [geo] = await Location.reverseGeocodeAsync({
-        latitude: loc.coords.latitude,
-        longitude: loc.coords.longitude,
-      });
-      locationStore.set({
-        lat: loc.coords.latitude,
-        lng: loc.coords.longitude,
-        city: geo?.city || undefined,
-        province: geo?.region || undefined,
-      });
-      setManualCity(geo?.city || '');
-      setManualProvince(geo?.region || '');
-      setShowLocationModal(false);
-      Alert.alert('Ubicación actualizada', 'Se guardó tu ubicación actual');
-    } catch {
-      Alert.alert('Ubicación', 'No se pudo obtener tu ubicación actual');
-    } finally {
-      setIsUpdatingLocation(false);
-    }
-  };
-
-  const handleAvisoAceptar = async () => {
-    setShowAvisoUbicacion(false);
-    if (!pendingLocationRef.current) return;
-    pendingLocationRef.current = false;
-
-    const ok = await requestForegroundLocationPermissionAfterInAppDisclosure();
-    if (!ok) {
-      Alert.alert('Permisos', 'No se otorgaron permisos de ubicación');
-      return;
-    }
-    await _fetchAndSaveCurrentLocation();
-  };
-
-  const handleAvisoRechazar = () => {
-    setShowAvisoUbicacion(false);
-    pendingLocationRef.current = false;
-    setIsUpdatingLocation(false);
-  };
-
-  const handleSaveManualLocation = () => {
-    const city = manualCity.trim();
-    const province = manualProvince.trim();
-
-    if (!city && !province) {
-      Alert.alert('Ubicación', 'Ingresá al menos ciudad o provincia');
-      return;
-    }
-
-    const current = locationStore.get();
-    locationStore.set({
-      lat: current?.lat ?? 0,
-      lng: current?.lng ?? 0,
-      city: city || undefined,
-      province: province || undefined,
-    });
-
-    setShowLocationModal(false);
-    Alert.alert('Ubicación actualizada', 'Tu ubicación manual fue guardada');
-  };
+  const locationLabel = [location?.city, location?.province].filter(Boolean).join(', ') || 'Activá tu ubicación';
 
   const filteredAreas = useMemo(() => {
     const query = searchText.trim().toLowerCase();
     return query ? areas.filter((a) => a.name.toLowerCase().includes(query)) : areas;
   }, [areas, searchText]);
-
-  const availableCities = LocationServiceFlutter.getAvailableCities();
-  const provinceSuggestions = Array.from(new Set(availableCities.map((c) => c.province)))
-    .filter((province) => province.toLowerCase().includes(manualProvince.toLowerCase()))
-    .slice(0, 6);
-
-  const citySuggestions = Array.from(
-    new Set(
-      availableCities
-        .filter(
-          (city) =>
-            (!manualProvince.trim() || city.province.toLowerCase().includes(manualProvince.toLowerCase())) &&
-            city.name.toLowerCase().includes(manualCity.toLowerCase())
-        )
-        .map((city) => city.name)
-    )
-  ).slice(0, 8);
 
   const areaRows: AreaModel[][] = [];
   const displayAreas = filteredAreas.slice(0, 9);
@@ -395,8 +236,8 @@ const ClientHomeScreen: React.FC = () => {
           <Text style={styles.headerSubtitle}>
             {isLoggedIn
               ? `Hola, ${getAuthUser()?.email?.split('@')[0]}`
-              : locationStore.get()?.city
-              ? locationStore.get()?.city
+              : location?.city
+              ? location.city
               : 'Encuentra profesionales cerca tuyo'}
           </Text>
         </View>
@@ -411,92 +252,7 @@ const ClientHomeScreen: React.FC = () => {
         )}
       </View>
 
-      <AvisoUbicacion
-        visible={showAvisoUbicacion}
-        onAceptar={() => { void handleAvisoAceptar(); }}
-        onRechazar={handleAvisoRechazar}
-      />
-
-      <Modal visible={showLocationModal} transparent animationType="fade" onRequestClose={() => setShowLocationModal(false)}>
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Ubicación actual</Text>
-            <Text style={styles.modalSubtitle}>Podés usar GPS o cambiar ciudad/provincia manualmente.</Text>
-
-            <TouchableOpacity
-              style={[styles.modalPrimaryBtn, isUpdatingLocation && { opacity: 0.7 }]}
-              onPress={handleUseCurrentLocation}
-              disabled={isUpdatingLocation}
-            >
-              <Text style={styles.modalPrimaryBtnText}>
-                {isUpdatingLocation ? 'Actualizando...' : 'Usar mi ubicación actual'}
-              </Text>
-            </TouchableOpacity>
-
-            <TextInput
-              style={styles.modalInput}
-              value={manualProvince}
-              onChangeText={setManualProvince}
-              placeholder="Provincia"
-              placeholderTextColor="#9CA3AF"
-            />
-            {manualProvince.trim().length > 0 && provinceSuggestions.length > 0 && (
-              <View style={styles.suggestionList}>
-                {provinceSuggestions.map((province) => (
-                  <TouchableOpacity
-                    key={province}
-                    style={styles.suggestionItem}
-                    onPress={() => {
-                      setManualProvince(province);
-                      const hasCityInProvince = availableCities.some(
-                        (c) => c.province === province && c.name.toLowerCase() === manualCity.toLowerCase()
-                      );
-                      if (!hasCityInProvince) setManualCity('');
-                    }}
-                  >
-                    <Text style={styles.suggestionText}>{province}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
-
-            <TextInput
-              style={styles.modalInput}
-              value={manualCity}
-              onChangeText={setManualCity}
-              placeholder="Ciudad"
-              placeholderTextColor="#9CA3AF"
-            />
-            {manualCity.trim().length > 0 && citySuggestions.length > 0 && (
-              <View style={styles.suggestionList}>
-                {citySuggestions.map((city) => (
-                  <TouchableOpacity
-                    key={city}
-                    style={styles.suggestionItem}
-                    onPress={() => {
-                      setManualCity(city);
-                      if (!manualProvince.trim()) {
-                        const cityData = availableCities.find((c) => c.name === city);
-                        if (cityData?.province) setManualProvince(cityData.province);
-                      }
-                    }}
-                  >
-                    <Text style={styles.suggestionText}>{city}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
-
-            <TouchableOpacity style={styles.modalSaveBtn} onPress={handleSaveManualLocation}>
-              <Text style={styles.modalSaveBtnText}>Guardar ubicación manual</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.modalCloseBtn} onPress={() => setShowLocationModal(false)}>
-              <Text style={styles.modalCloseBtnText}>Cerrar</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      <LocationModal visible={showLocationModal} onClose={() => setShowLocationModal(false)} />
 
       <Modal visible={showAdActionModal} transparent animationType="fade" onRequestClose={() => setShowAdActionModal(false)}>
         <View style={styles.modalOverlay}>
@@ -504,16 +260,12 @@ const ClientHomeScreen: React.FC = () => {
             <Text style={styles.adActionTitle}>¿A dónde querés ir?</Text>
             <Text style={styles.adActionSubtitle}>Elegí una opción para este anuncio</Text>
 
-            <TouchableOpacity style={styles.adActionPrimaryBtn} onPress={() => { void handleOpenAdOption('whatsapp'); }}>
+            <TouchableOpacity style={styles.adActionPrimaryBtn} onPress={() => handleOpenAdOption('whatsapp')}>
               <Text style={styles.adActionPrimaryBtnText}>WhatsApp</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.adActionSecondaryBtn} onPress={() => { void handleOpenAdOption('redes'); }}>
-              <Text style={styles.adActionSecondaryBtnText}>Redes</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.adActionSecondaryBtn} onPress={() => { void handleOpenAdOption('otro'); }}>
-              <Text style={styles.adActionSecondaryBtnText}>Otro</Text>
+            <TouchableOpacity style={styles.adActionSecondaryBtn} onPress={() => handleOpenAdOption('web')}>
+              <Text style={styles.adActionSecondaryBtnText}>Página web o redes</Text>
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.modalCloseBtn} onPress={() => setShowAdActionModal(false)}>
@@ -546,12 +298,12 @@ const ClientHomeScreen: React.FC = () => {
         </View>
 
         <View style={styles.locationSection}>
-          <TouchableOpacity style={styles.locationButton} onPress={openLocationModal}>
+          <TouchableOpacity style={styles.locationButton} onPress={() => setShowLocationModal(true)}>
             <View style={styles.locationTextBlock}>
-              <Text style={styles.locationTitle}><Icon name="map-marker-outline" size={14} color="#C2410C" /> Ubicación actual</Text>
-              <Text style={styles.locationValue} numberOfLines={2}>{getLocationLabel()}</Text>
+              <Text style={styles.locationTitle}><Icon name="map-marker-outline" size={14} color="#C2410C" /> Tu localidad</Text>
+              <Text style={styles.locationValue} numberOfLines={2}>{locationLabel}</Text>
             </View>
-            <Text style={styles.locationAction}>Cambiar</Text>
+            <Text style={styles.locationAction}>{location?.city ? 'Cambiar' : 'Activar'}</Text>
           </TouchableOpacity>
         </View>
 
@@ -794,79 +546,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
-  },
-  modalCard: {
-    width: '100%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    padding: 20,
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#1F2937',
-    marginBottom: 6,
-  },
-  modalSubtitle: {
-    fontSize: 14,
-    color: '#6B7280',
-    marginBottom: 14,
-  },
-  modalPrimaryBtn: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 24,
-    paddingVertical: 14,
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  modalPrimaryBtnText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 14,
-  },
-  modalInput: {
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    borderRadius: 24,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontSize: 15,
-    color: '#1F2937',
-    marginBottom: 10,
-  },
-  suggestionList: {
-    marginTop: -4,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    borderRadius: 10,
-    backgroundColor: '#FFFFFF',
-    overflow: 'hidden',
-  },
-  suggestionItem: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
-  },
-  suggestionText: {
-    fontSize: 14,
-    color: '#374151',
-    fontWeight: '500',
-  },
-  modalSaveBtn: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1.2,
-    borderColor: COLORS.primary,
-    borderRadius: 24,
-    paddingVertical: 14,
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  modalSaveBtnText: {
-    color: COLORS.primary,
-    fontWeight: '700',
-    fontSize: 14,
   },
   modalCloseBtn: {
     alignItems: 'center',

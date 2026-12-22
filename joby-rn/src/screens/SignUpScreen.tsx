@@ -27,6 +27,7 @@ import { TERMS_VERSION } from '../constants/legal';
 import { LOCATION_DISCLOSURE_SUMMARY } from '../constants/locationDisclosure';
 import { openPrivacyPolicy, requestForegroundLocationPermissionAfterInAppDisclosure } from '../utils/requestForegroundLocationPermission';
 import { supabase } from '../config/supabase';
+import LocationServiceFlutter from '../services/locationServiceFlutter';
 import { refreshAuthUser } from '../auth/session';
 import { AGE_GATE_ROUTE, hasClientProfile } from '../auth/clientProfile';
 import { birthDateError, formatBirthDate } from '../utils/age';
@@ -178,8 +179,11 @@ const SignUpScreen = () => {
         return;
       }
       navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          locationStore.set({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        async (pos) => {
+          const { latitude: lat, longitude: lng } = pos.coords;
+          // Sin la ciudad no se pueden filtrar los trabajadores ni buscar los locales.
+          const place = await LocationServiceFlutter.getLocationFromCoordinates(lat, lng);
+          locationStore.set({ lat, lng, city: place?.city || undefined, province: place?.province || undefined });
           setLocationStatus('¡Ubicación obtenida!');
           setIsGettingLocation(false);
           setTimeout(() => {
@@ -209,6 +213,7 @@ const SignUpScreen = () => {
         lat: loc.coords.latitude,
         lng: loc.coords.longitude,
         city: geo?.city || undefined,
+        province: geo?.region || undefined,
       });
       setLocationStatus(`${geo?.city || 'Ubicación detectada'}`);
       await new Promise((r) => setTimeout(r, 700));

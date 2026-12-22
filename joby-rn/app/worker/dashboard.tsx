@@ -1,5 +1,6 @@
-import WorkerDashboardScreen from '../../src/screens/worker/WorkerDashboardScreen';
+import { Redirect } from 'expo-router';
 
-export default function WorkerDashboardPage() {
-  return <WorkerDashboardScreen />;
+/** Pantalla vieja con datos de ejemplo: los enlaces guardados van a la real. */
+export default function OldPage() {
+  return <Redirect href="/worker/home" />;
 }

@@ -22,13 +22,17 @@ import { areaIconName } from '../utils/areaIcon';
 import { WorkerModel } from '../models/WorkerModel';
 import { AreaModel } from '../models/AreaModel';
 import { PointsModel } from '../models/PointsModel';
-import { WorkerService } from '../services/workerService';
+import { WorkerService, type WorkerContact } from '../services/workerService';
 import { AreaService } from '../services/areaService';
 import { PointsService } from '../services/pointsService';
 import { WorkerAvailabilityService } from '../services/workerAvailabilityService';
 import { NotificationService } from '../services/notificationService';
 import { COLORS } from '../utils/constants';
 import { BackButton } from '../components/ui/BackButton';
+import { RegisterPrompt } from '../components/RegisterPrompt';
+import { AGE_GATE_ROUTE, isAdultConfirmed } from '../auth/clientProfile';
+import { returnToWorker } from '../auth/returnTo';
+import { refreshAuthUser } from '../auth/session';
 
 const ProfileWorkerScreen: React.FC = () => {
   const router = useRouter();
@@ -39,10 +43,13 @@ const ProfileWorkerScreen: React.FC = () => {
   const [points, setPoints] = useState<PointsModel | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [contact, setContact] = useState<WorkerContact | null>(null);
+  const [contactBusy, setContactBusy] = useState(false);
+  const [contactError, setContactError] = useState<string | null>(null);
+  const [askRegister, setAskRegister] = useState(false);
 
   // Expandable sections
   const [showDescription, setShowDescription] = useState(false);
-  const [showContact, setShowContact] = useState(false);
   const [showAreas, setShowAreas] = useState(false);
 
   useEffect(() => {
@@ -72,61 +79,51 @@ const ProfileWorkerScreen: React.FC = () => {
 
   const handleBack = () => router.back();
 
-  const handleCallPhone = async () => {
-    if (!worker?.phone) return;
+  /** Cuenta de cliente lista para contactar. Si falta algo, lo pide y devuelve false. */
+  const canContact = async (): Promise<boolean> => {
+    const user = await refreshAuthUser().catch(() => null);
+    if (!user) {
+      setAskRegister(true);
+      return false;
+    }
+    if (!isAdultConfirmed(user)) {
+      returnToWorker(params.workerId);
+      router.push(AGE_GATE_ROUTE);
+      return false;
+    }
+    return true;
+  };
+
+  const loadContact = async () => {
+    setContactBusy(true);
+    setContactError(null);
     try {
-      await NotificationService.callPhone(worker.phone);
-    } catch {
-      Alert.alert('Contacto', 'No se pudo abrir la llamada en este dispositivo.');
+      setContact(await WorkerService.getContact(params.workerId));
+    } catch (e) {
+      setContactError(e instanceof Error ? e.message : 'No pudimos cargar el contacto.');
+    } finally {
+      setContactBusy(false);
     }
   };
 
-  const handleWhatsApp = async () => {
-    if (!worker?.phone) return;
+  // Con sesión se carga solo, así los botones de contacto abren al primer toque.
+  useEffect(() => {
+    setContact(null);
+    void refreshAuthUser()
+      .then((user) => (user && isAdultConfirmed(user) ? loadContact() : undefined))
+      .catch(() => {});
+  }, [params.workerId]);
+
+  const handleShowContact = async () => {
+    if (await canContact()) await loadContact();
+  };
+
+  const open = async (action: () => Promise<unknown>, problem: string) => {
     try {
-      await NotificationService.openWhatsApp(worker.phone);
+      await action();
     } catch {
-      Alert.alert('Contacto', 'No se pudo abrir WhatsApp.');
+      Alert.alert('Contacto', problem);
     }
-  };
-
-  const handleEmail = async () => {
-    if (!worker?.email) return;
-    const url = `mailto:${worker.email}`;
-    const canOpen = await Linking.canOpenURL(url).catch(() => false);
-    if (!canOpen) {
-      Alert.alert('Contacto', 'No se pudo abrir el correo.');
-      return;
-    }
-    await Linking.openURL(url).catch(() => {
-      Alert.alert('Contacto', 'No se pudo abrir el correo.');
-    });
-  };
-
-  const handlePrimaryContact = async () => {
-    // Prioridad pedida: WhatsApp -> Llamada -> Email
-    if (worker?.phone) {
-      try {
-        const openedWhatsApp = await NotificationService.openWhatsApp(worker.phone);
-        if (openedWhatsApp) return;
-      } catch {
-        // Continúa al siguiente medio
-      }
-
-      try {
-        const openedCall = await NotificationService.callPhone(worker.phone);
-        if (openedCall) return;
-      } catch {
-        // Continúa al siguiente medio
-      }
-    }
-
-    if (worker?.email) {
-      await handleEmail();
-      return;
-    }
-
-    Alert.alert('Contacto', 'Este trabajador no tiene medios de contacto disponibles.');
   };
 
   if (isLoading) {
@@ -261,57 +258,71 @@ const ProfileWorkerScreen: React.FC = () => {
           </TouchableOpacity>
         )}
 
-        {/* Expandable: Contact Info */}
-        <TouchableOpacity style={s.expandSection} onPress={() => setShowContact(!showContact)}>
+        <View style={s.expandSection}>
           <View style={s.expandHeader}>
             <Icon name="card-account-phone-outline" size={20} color="#C2410C" style={s.expandIcon} />
-            <Text style={s.expandTitle}>Datos de Contacto</Text>
-            <Chevron open={showContact} />
+            <Text style={s.expandTitle}>Datos de contacto</Text>
           </View>
-          {showContact && (
+          {contact ? (
             <Entrance style={{ marginTop: 8 }}>
-              {worker.phone ? (
+              {contact.phone ? (
                 <View style={s.contactItem}>
                   <Icon name="phone-outline" size={18} color="#6B7280" />
-                  <Text style={s.contactItemText}>{worker.phone}</Text>
+                  <Text style={s.contactItemText}>{contact.phone}</Text>
                 </View>
               ) : null}
-              {worker.email ? (
+              {contact.email ? (
                 <View style={s.contactItem}>
                   <Icon name="email-outline" size={18} color="#6B7280" />
-                  <Text style={s.contactItemText}>{worker.email}</Text>
+                  <Text style={s.contactItemText}>{contact.email}</Text>
                 </View>
               ) : null}
+              {!contact.phone && !contact.email ? (
+                <Text style={s.expandContent}>Este trabajador no cargó datos de contacto.</Text>
+              ) : null}
             </Entrance>
+          ) : (
+            <Text style={s.expandContent} accessibilityLiveRegion="polite">
+              {contactError ?? (contactBusy ? 'Cargando...' : 'Registrate gratis para ver el teléfono y el correo.')}
+            </Text>
           )}
-        </TouchableOpacity>
-
-        {/* Contact action buttons */}
-        <View style={s.contactBtns}>
-          {worker.phone ? (
-            <>
-              <TouchableOpacity style={s.contactBtn} onPress={handleCallPhone}>
-                <Icon name="phone-outline" size={20} color="#1F2937" />
-                <Text style={s.contactBtnLabel}>Llamar</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={[s.contactBtn, s.whatsappBtn]} onPress={handleWhatsApp}>
-                <Icon name="whatsapp" size={20} color="#FFFFFF" />
-                <Text style={s.contactBtnLabelWhite}>WhatsApp</Text>
-              </TouchableOpacity>
-            </>
-          ) : null}
-          {worker.email ? (
-            <TouchableOpacity style={s.contactBtn} onPress={handleEmail}>
-              <Icon name="email-outline" size={20} color="#1F2937" />
-              <Text style={s.contactBtnLabel}>Email</Text>
-            </TouchableOpacity>
-          ) : null}
         </View>
 
-        {/* Contactar button */}
-        <PressableScale style={s.mainContactBtn} onPress={() => void handlePrimaryContact()}>
-          <Text style={s.mainContactBtnText}>Contactar</Text>
-        </PressableScale>
+        {contact ? (
+          <View style={s.contactBtns}>
+            {contact.phone ? (
+              <>
+                <TouchableOpacity
+                  style={s.contactBtn}
+                  onPress={() => void open(() => NotificationService.callPhone(contact.phone!), 'No se pudo abrir la llamada en este dispositivo.')}
+                >
+                  <Icon name="phone-outline" size={20} color="#1F2937" />
+                  <Text style={s.contactBtnLabel}>Llamar</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[s.contactBtn, s.whatsappBtn]}
+                  onPress={() => void open(() => NotificationService.openWhatsApp(contact.phone!), 'No se pudo abrir WhatsApp.')}
+                >
+                  <Icon name="whatsapp" size={20} color="#FFFFFF" />
+                  <Text style={s.contactBtnLabelWhite}>WhatsApp</Text>
+                </TouchableOpacity>
+              </>
+            ) : null}
+            {contact.email ? (
+              <TouchableOpacity
+                style={s.contactBtn}
+                onPress={() => void open(() => Linking.openURL(`mailto:${contact.email}`), 'No se pudo abrir el correo.')}
+              >
+                <Icon name="email-outline" size={20} color="#1F2937" />
+                <Text style={s.contactBtnLabel}>Email</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        ) : (
+          <PressableScale style={s.mainContactBtn} disabled={contactBusy} onPress={() => void handleShowContact()}>
+            <Text style={s.mainContactBtnText}>{contactError ? 'Reintentar' : contactBusy ? 'Cargando...' : 'Contactar'}</Text>
+          </PressableScale>
+        )}
 
         <PressableScale
           style={s.reportBtn}
@@ -324,6 +335,13 @@ const ProfileWorkerScreen: React.FC = () => {
 
         <View style={{ height: 40 }} />
       </ScrollView>
+
+      <RegisterPrompt
+        visible={askRegister}
+        onClose={() => setAskRegister(false)}
+        text={`Es gratis. Después vas a poder ver el teléfono y el correo de ${worker.name}.`}
+        workerId={worker.id}
+      />
     </View>
   );
 };

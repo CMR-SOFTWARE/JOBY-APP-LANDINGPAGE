@@ -21,6 +21,7 @@ import { AntDesign } from '@expo/vector-icons';
 import { Icon } from '../components/ui/Icon';
 import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
+import { takeClientDestination } from '../auth/returnTo';
 import { LegalLinks } from '../components/ui/LegalLinks';
 import { TERMS_VERSION } from '../constants/legal';
 import { LOCATION_DISCLOSURE_SUMMARY } from '../constants/locationDisclosure';
@@ -51,11 +52,12 @@ const SignUpScreen = () => {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const goToHome = () => {
+    const destination = takeClientDestination();
     try {
-      router.replace('/client/home');
+      router.replace(destination);
     } catch {
       if (Platform.OS === 'web') {
-        (window as any).location.href = webPath('/client/home');
+        (window as any).location.href = webPath(destination as string);
       }
     }
   };

@@ -70,7 +70,7 @@ export default function SeccionPremium({
         await activatePremiumWithGooglePlay(planSel, workerId);
         Alert.alert(
           'Joby Premium',
-          'Suscripción activada desde Google Play. Tu perfil mostrará la insignia verificada mientras esté vigente.'
+          'Suscripción activada desde Google Play. Tu perfil mostrará la insignia Premium mientras esté vigente.'
         );
         onActualizar();
         return;
@@ -94,7 +94,7 @@ export default function SeccionPremium({
       }
       Alert.alert(
         'Joby Premium',
-        'Plan activado. Tu perfil mostrará la insignia verificada mientras la suscripción esté vigente.'
+        'Plan activado. Tu perfil mostrará la insignia Premium mientras la suscripción esté vigente.'
       );
       onActualizar();
     } catch (e: unknown) {
@@ -135,9 +135,9 @@ export default function SeccionPremium({
 
         <View style={s.benefBlock}>
           <Text style={s.secTitle}>Tu beneficio</Text>
-          <BeneficioRow texto="Insignia verificado visible en tu perfil para clientes" />
+          <BeneficioRow texto="Insignia Premium junto a tu nombre en los listados" />
           <Text style={s.explicaActivo}>
-            Mientras Premium esté vigente, los clientes ven que tu cuenta está verificada. Si no renovás, la
+            Mientras Premium esté vigente, los clientes ven la insignia Premium. Si no renovás, la
             insignia deja de mostrarse.
           </Text>
 
@@ -157,7 +157,7 @@ export default function SeccionPremium({
       <View style={s.bannerTop}>
         <View>
           <Text style={s.tituloBanner}><Icon name="star" size={18} color="#F59E0B" /> Activá Joby Premium</Text>
-          <Text style={s.subBanner}>Obtené la insignia verificado en tu perfil público</Text>
+          <Text style={s.subBanner}>Obtené la insignia Premium en los listados</Text>
         </View>
         <View style={s.badgeNuevo}>
           <Text style={s.badgeNuevoText}>Nuevo</Text>
@@ -186,7 +186,7 @@ export default function SeccionPremium({
       <View style={s.featsRow}>
         <View style={s.featChip}>
           <Icon name="check-decagram" size={18} color="#C2410C" style={s.featCheck} />
-          <Text style={s.featChipText}>Insignia verificado en el perfil</Text>
+          <Text style={s.featChipText}>Insignia Premium en los listados</Text>
         </View>
       </View>
 

@@ -84,8 +84,6 @@ const HomeAdminScreen: React.FC = () => {
   const [editProvince, setEditProvince] = useState('');
   const [editAreaIds, setEditAreaIds] = useState<string[]>([]);
   const [isSaving, setIsSaving] = useState(false);
-  const [workerPassword, setWorkerPassword] = useState<string | null>(null);
-  const [isLoadingWorkerPassword, setIsLoadingWorkerPassword] = useState(false);
   const [isWorkerImageError, setIsWorkerImageError] = useState(false);
   const [showAreaModal, setShowAreaModal] = useState(false);
   const [editingArea, setEditingArea] = useState<AreaModel | null>(null);
@@ -542,8 +540,6 @@ const HomeAdminScreen: React.FC = () => {
   const showWorkerDetail = (w: WorkerModel) => {
     setSelectedWorker(w);
     setIsWorkerImageError(false);
-    setWorkerPassword(w.password || null);
-    setIsLoadingWorkerPassword(false);
     setIsEditMode(false);
     setEditName(w.name || '');
     setEditPhone(w.phone || '');
@@ -553,38 +549,6 @@ const HomeAdminScreen: React.FC = () => {
     setEditProvince(w.province || '');
     setEditAreaIds(w.areaIds ?? []);
     setShowDetailModal(true);
-    void loadWorkerPassword(w);
-  };
-
-  const loadWorkerPassword = async (worker: WorkerModel) => {
-    if (worker.password) {
-      setWorkerPassword(worker.password);
-      return;
-    }
-    if (!worker.email) {
-      setWorkerPassword(null);
-      return;
-    }
-
-    setIsLoadingWorkerPassword(true);
-    try {
-      const { data, error } = await supabase
-        .from('user_passwords')
-        .select('password')
-        .eq('email', worker.email)
-        .maybeSingle();
-
-      if (error) {
-        setWorkerPassword(null);
-        return;
-      }
-
-      setWorkerPassword((data?.password as string | undefined) ?? null);
-    } catch {
-      setWorkerPassword(null);
-    } finally {
-      setIsLoadingWorkerPassword(false);
-    }
   };
 
   const handleSaveWorkerEdit = async () => {
@@ -1280,12 +1244,6 @@ const HomeAdminScreen: React.FC = () => {
                   <View style={s.modalRow}><Text style={s.modalLabel}>Teléfono:</Text><Text style={s.modalValue}>{selectedWorker?.phone || 'No registrado'}</Text></View>
                   <View style={s.modalRow}><Text style={s.modalLabel}>Email:</Text><Text style={s.modalValue}>{selectedWorker?.email}</Text></View>
                   <View style={s.modalRow}><Text style={s.modalLabel}>CUIL:</Text><Text style={s.modalValue}>{selectedWorker?.document || 'No registrado'}</Text></View>
-                  <View style={s.modalRow}>
-                    <Text style={s.modalLabel}>Contraseña:</Text>
-                    <Text style={s.modalValue}>
-                      {isLoadingWorkerPassword ? 'Cargando...' : workerPassword || 'No registrada'}
-                    </Text>
-                  </View>
                   <View style={s.modalRow}><Text style={s.modalLabel}>Ciudad:</Text><Text style={s.modalValue}>{selectedWorker?.city || 'No registrada'}</Text></View>
                   <View style={s.modalRow}><Text style={s.modalLabel}>Provincia:</Text><Text style={s.modalValue}>{selectedWorker?.province || 'No registrada'}</Text></View>
                   <Text style={s.modalSectionTitle}>Servicio</Text>

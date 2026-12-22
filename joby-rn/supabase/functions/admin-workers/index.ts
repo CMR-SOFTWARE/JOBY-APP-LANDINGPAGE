@@ -5,7 +5,7 @@
  * - El admin se autentica en el proyecto CLIENTE (otro Supabase), por lo que su JWT
  *   no es válido en este proyecto y RLS lo trata como `anon` (solo ve `status='approved'`).
  * - Esta función corre con `service_role` (sin RLS). Quién llama se verifica SIEMPRE contra el
- *   proyecto CLIENTE fijo de abajo. No usar direcciones ni claves del pedido.
+ *   proyecto CLIENTE fijo de `_shared/projects.ts`. No usar direcciones ni claves del pedido.
  *
  * Acciones soportadas (body.action):
  *   - 'list_pending'   → SELECT * WHERE status='pending'
@@ -24,12 +24,8 @@
  * (verify_jwt = false en config.toml: validamos JWT cross-project manualmente).
  */
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
+import { CLIENTS } from '../_shared/projects.ts';
 import { requireAdmin } from '../_shared/admin.ts';
-
-/** Mismos valores que eas.json / la app en Play Store (anon pública, ya va en el bundle). */
-const CLIENT_SUPABASE_URL = 'https://fybllsyjkevlwjqmcofc.supabase.co';
-const CLIENT_SUPABASE_ANON_KEY =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ5Ymxsc3lqa2V2bHdqcW1jb2ZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ4MDAzOTMsImV4cCI6MjA5MDM3NjM5M30.GEVE6jMFwjv9lNT77h9Nl9qx8QBiaEgzsEkg9bSsgmM';
 
 const corsHeaders: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
@@ -91,7 +87,7 @@ Deno.serve(async (req) => {
     return json({ error: 'JSON inválido' }, 400);
   }
 
-  const verdict = await requireAdmin(req, { url: CLIENT_SUPABASE_URL, key: CLIENT_SUPABASE_ANON_KEY });
+  const verdict = await requireAdmin(req, CLIENTS);
   if ('error' in verdict) return json({ error: verdict.error }, verdict.status);
 
   const action = body.action;

@@ -702,7 +702,7 @@ const WorkerSignupScreen: React.FC = () => {
                   size={26}
                   color={acceptedTerms ? '#C2410C' : '#6B7280'}
                 />
-                <Text style={s.termsText}>Acepto los términos y condiciones y la política de privacidad. Entiendo que mi perfil y mis datos de contacto van a ser públicos.</Text>
+                <Text style={s.termsText}>Acepto los términos y condiciones y la política de privacidad. Entiendo que mi perfil va a ser público y que los clientes registrados van a ver mi teléfono y mi correo.</Text>
               </TouchableOpacity>
               <LegalLinks />
               {problems.terms ? <Text style={s.error}>{problems.terms}</Text> : null}

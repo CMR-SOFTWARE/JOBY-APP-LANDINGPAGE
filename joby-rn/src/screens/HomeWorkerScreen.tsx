@@ -22,13 +22,13 @@ import { displayImageUrl } from '../utils/displayImageUrl';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getWorkerAuthUser, refreshWorkerAuthUser } from '../auth/workerSession';
 import AuthServiceFlutter from '../services/authServiceFlutter';
-import { WorkerModel } from '../models/WorkerModel';
+import { WorkerModel , workerPremiumVigente } from '../models/WorkerModel';
 import { getLevelByDays, getNextLevel } from '../models/PointsModel';
 import { WorkerService } from '../services/workerService';
 import { PointsService } from '../services/pointsService';
 import { WorkerAvailabilityService, AVAILABILITY_STATUS } from '../services/workerAvailabilityService';
 import SeccionPremium from '../components/SeccionPremium';
-import { workerPremiumVigente } from '../models/WorkerModel';
+import { PREMIUM_ENABLED } from '../constants/features';
 import { syncPremiumExpiryWithGooglePlay } from '../services/playBillingService';
 import { AGE_GATE_ROUTE, isAdultConfirmed } from '../auth/clientProfile';
 import { BackButton } from '../components/ui/BackButton';
@@ -188,7 +188,7 @@ const HomeWorkerScreen: React.FC = () => {
   // Android: tras cada renovación Google actualiza la suscripción en Play pero no en Supabase.
   // Revalidamos con activar-pro al entrar al home y al volver la app (con throttle).
   useEffect(() => {
-    if (Platform.OS !== 'android' || !worker?.workerId || isLoading) return;
+    if (!PREMIUM_ENABLED || Platform.OS !== 'android' || !worker?.workerId || isLoading) return;
 
     const wid = worker.workerId;
     if (prevPremiumWorkerId.current !== wid) {
@@ -400,7 +400,7 @@ const HomeWorkerScreen: React.FC = () => {
               </Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.actionCard} onPress={scrollToPremium} activeOpacity={0.85}>
+            {PREMIUM_ENABLED && (<TouchableOpacity style={styles.actionCard} onPress={scrollToPremium} activeOpacity={0.85}>
               <View style={[styles.actionIconContainer, styles.actionIconPremium]}>
                 <Icon name="star-outline" size={24} color="#C2410C" />
               </View>
@@ -412,7 +412,7 @@ const HomeWorkerScreen: React.FC = () => {
                   <Text style={styles.premiumNuevoText}>Nuevo</Text>
                 </View>
               )}
-            </TouchableOpacity>
+            </TouchableOpacity>)}
           </View>
 
           {/* Information Section */}
@@ -435,7 +435,7 @@ const HomeWorkerScreen: React.FC = () => {
             </View>
           </View>
 
-          {worker?.workerId ? (
+          {PREMIUM_ENABLED && worker?.workerId ? (
             <View
               style={styles.premiumWrapper}
               onLayout={(e) => setPremiumSectionY(e.nativeEvent.layout.y)}

@@ -22,6 +22,8 @@ import { WorkerService, type GetWorkersByAreaMeta } from '../services/workerServ
 import { locationStore } from '../stores/locationStore';
 import { COLORS } from '../utils/constants';
 import { AVAILABLE_CITIES } from '../services/locationServiceFlutter';
+import { getAuthUser } from '../auth/session';
+import { RegisterPrompt } from '../components/RegisterPrompt';
 import GooglePlacesService, { GooglePlaceResult } from '../services/googlePlacesService';
 import { BackButton } from '../components/ui/BackButton';
 
@@ -175,6 +177,7 @@ const ListWorkerScreen: React.FC = () => {
   const [areaLoadMeta, setAreaLoadMeta] = useState<GetWorkersByAreaMeta | null>(null);
   const [places, setPlaces] = useState<GooglePlaceResult[]>([]);
   const [reloadKey, setReloadKey] = useState(0);
+  const [askRegister, setAskRegister] = useState(false);
   const [placesError, setPlacesError] = useState<string | null>(null);
   const [searchText, setSearchText] = useState('');
   const [activeFilter, setActiveFilter] = useState<FilterType>('Todos');
@@ -312,7 +315,7 @@ const ListWorkerScreen: React.FC = () => {
 
   const renderWorkerItem = ({ item }: { item: WorkerModel }) => {
     const isOnline = item.availabilityStatus === 'online';
-    const verificado = workerPremiumVigente(item);
+    const premium = workerPremiumVigente(item);
     const workerCity = item.city || MANUAL_DEFAULT_CITY;
     const workerProvince = item.province || MANUAL_DEFAULT_PROVINCE;
     return (
@@ -334,9 +337,9 @@ const ListWorkerScreen: React.FC = () => {
             <Text style={styles.workerName} numberOfLines={1}>
               {item.name}
             </Text>
-            {verificado ? (
+            {premium ? (
               <View style={styles.verifiedBadge}>
-                <Text style={styles.verifiedText}><Icon name="check-decagram" size={12} color="#1D4ED8" /> Verificado</Text>
+                <Text style={styles.verifiedText}><Icon name="star" size={12} color="#1D4ED8" /> Premium</Text>
               </View>
             ) : null}
           </View>
@@ -358,6 +361,7 @@ const ListWorkerScreen: React.FC = () => {
   };
 
   const handlePlacePress = async (place: GooglePlaceResult) => {
+    if (!getAuthUser()) return setAskRegister(true);
     const url = `https://www.google.com/maps/search/?api=1&query=${place.location.lat},${place.location.lng}&query_place_id=${place.placeId}`;
     const canOpen = await Linking.canOpenURL(url).catch(() => false);
     if (!canOpen) return;
@@ -444,6 +448,12 @@ const ListWorkerScreen: React.FC = () => {
           ? 'Buscando...'
           : `${listItems.length} ${listItems.length === 1 ? 'resultado encontrado' : 'resultados encontrados'}`}
       </Text>
+
+      <RegisterPrompt
+        visible={askRegister}
+        onClose={() => setAskRegister(false)}
+        text="Es gratis. Después vas a poder ver el contacto y cómo llegar a los locales."
+      />
 
       <Entrance style={styles.list}>
         <FlatList

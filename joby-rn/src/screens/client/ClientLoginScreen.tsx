@@ -25,6 +25,7 @@ import { LegalLinks } from '../../components/ui/LegalLinks';
 import { LOCATION_DISCLOSURE_SUMMARY } from '../../constants/locationDisclosure';
 import { openPrivacyPolicy, requestForegroundLocationPermissionAfterInAppDisclosure } from '../../utils/requestForegroundLocationPermission';
 import { AGE_GATE_ROUTE, hasClientProfile } from '../../auth/clientProfile';
+import { takeClientDestination } from '../../auth/returnTo';
 import { supabase } from '../../config/supabase';
 import { getAuthUser, refreshAuthUser } from '../../auth/session';
 import { locationStore } from '../../stores/locationStore';
@@ -57,7 +58,6 @@ const ClientLoginScreen: React.FC = () => {
   const [locationStatus, setLocationStatus] = useState('');
 
   const safeNavigate = (path: string) => {
-    console.log('[ClientLogin] Navigating to:', path);
     if (Platform.OS === 'web') {
       try {
         router.replace(path as any);
@@ -273,7 +273,7 @@ const ClientLoginScreen: React.FC = () => {
     if (Platform.OS === 'web') {
       if (!navigator.geolocation) {
         setShowLocationModal(false);
-        safeNavigate('/client/home');
+        safeNavigate(takeClientDestination() as string);
         return;
       }
       navigator.geolocation.getCurrentPosition(
@@ -283,13 +283,13 @@ const ClientLoginScreen: React.FC = () => {
           setIsGettingLocation(false);
           setTimeout(() => {
             setShowLocationModal(false);
-            safeNavigate('/client/home');
+            safeNavigate(takeClientDestination() as string);
           }, 600);
         },
         () => {
           setIsGettingLocation(false);
           setShowLocationModal(false);
-          safeNavigate('/client/home');
+          safeNavigate(takeClientDestination() as string);
         },
         { timeout: 12000 }
       );
@@ -300,7 +300,7 @@ const ClientLoginScreen: React.FC = () => {
       const ok = await requestForegroundLocationPermissionAfterInAppDisclosure();
       if (!ok) {
         setShowLocationModal(false);
-        safeNavigate('/client/home');
+        safeNavigate(takeClientDestination() as string);
         return;
       }
       const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
@@ -317,10 +317,10 @@ const ClientLoginScreen: React.FC = () => {
       setLocationStatus(`${geo?.city || 'Ubicación detectada'}`);
       await new Promise((r) => setTimeout(r, 700));
       setShowLocationModal(false);
-      safeNavigate('/client/home');
+      safeNavigate(takeClientDestination() as string);
     } catch {
       setShowLocationModal(false);
-      safeNavigate('/client/home');
+      safeNavigate(takeClientDestination() as string);
     } finally {
       setIsGettingLocation(false);
     }
@@ -328,7 +328,7 @@ const ClientLoginScreen: React.FC = () => {
 
   const handleSkipLocation = () => {
     setShowLocationModal(false);
-    safeNavigate('/client/home');
+    safeNavigate(takeClientDestination() as string);
   };
 
   const navigateToSignUp = () => {
@@ -472,6 +472,9 @@ const ClientLoginScreen: React.FC = () => {
                 <TouchableOpacity onPress={navigateToSignUp} style={styles.signupRow}>
                   <Text style={styles.signupText}>¿No tenés cuenta? </Text>
                   <Text style={styles.signupLinkText}>Registrate</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => router.replace('/client/home')} style={styles.signupRow}>
+                  <Text style={styles.signupLinkText}>Seguir como invitado</Text>
                 </TouchableOpacity>
               </View>
 

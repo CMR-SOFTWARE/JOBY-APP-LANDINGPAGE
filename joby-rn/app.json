@@ -1,0 +1,117 @@
+{
+  "expo": {
+    "name": "Joby",
+    "slug": "jobyapp",
+    "owner": "jobyappsn",
+    "version": "1.0.32",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "joby",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "bundleIdentifier": "com.jobyapp.joby",
+      "buildNumber": "58",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.joby.loby",
+      "versionCode": 58,
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ],
+      "blockedPermissions": [
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
+      "icon": "./assets/images/icon.png",
+      "adaptiveIcon": {
+        "backgroundColor": "#F47B20",
+        "foregroundImage": "./assets/images/icon.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": true,
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyCMgTMbw_KQX3yMkVObG8G9oCzUApE4NBQ"
+        }
+      }
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/icon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "react-native-iap",
+      [
+        "expo-location",
+        {
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false,
+          "isIosBackgroundLocationEnabled": false,
+          "locationWhenInUsePermission": "Joby usa tu ubicación mientras la app está abierta para mostrarte trabajadores cercanos.",
+          "locationAlwaysAndWhenInUsePermission": "Joby usa tu ubicación mientras la app está abierta para mostrarte trabajadores cercanos.",
+          "locationAlwaysPermission": "Joby usa tu ubicación mientras la app está abierta para mostrarte trabajadores cercanos."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 300,
+          "resizeMode": "contain",
+          "backgroundColor": "#F47B20",
+          "dark": {
+            "backgroundColor": "#F47B20"
+          }
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "compileSdkVersion": 36,
+            "targetSdkVersion": 36,
+            "minSdkVersion": 24,
+            "manifestQueries": {
+              "package": ["com.whatsapp"],
+              "intent": [
+                {
+                  "action": "VIEW",
+                  "data": { "scheme": "tel" }
+                },
+                {
+                  "action": "VIEW",
+                  "data": { "scheme": "https", "host": "wa.me" }
+                },
+                {
+                  "action": "VIEW",
+                  "data": { "scheme": "whatsapp" }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "fae6ead8-ee00-4528-a53b-e169256024c8"
+      }
+    }
+  }
+}

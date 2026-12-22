@@ -1,0 +1,8 @@
+# Supabase CLI — registro trabajador sin JWT (solo anon key + función con service role).
+[functions.register-worker]
+verify_jwt = false
+
+# admin-workers valida el JWT del proyecto CLIENTE manualmente vía REST (cross-project),
+# por eso no usamos la verificación automática del runtime (que es por-proyecto).
+[functions.admin-workers]
+verify_jwt = false

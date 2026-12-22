@@ -1,0 +1,48 @@
+{
+  "cli": {
+    "version": ">= 15.0.0",
+    "appVersionSource": "local"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal"
+    },
+    "preview": {
+      "environment": "preview",
+      "android": {
+        "buildType": "apk"
+      },
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://fybllsyjkevlwjqmcofc.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ5Ymxsc3lqa2V2bHdqcW1jb2ZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ4MDAzOTMsImV4cCI6MjA5MDM3NjM5M30.GEVE6jMFwjv9lNT77h9Nl9qx8QBiaEgzsEkg9bSsgmM",
+        "EXPO_PUBLIC_WORKER_SUPABASE_URL": "https://fobxxvncxovhwxlnzgzh.supabase.co",
+        "EXPO_PUBLIC_WORKER_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZvYnh4dm5jeG92aHd4bG56Z3poIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY4MjgwMTMsImV4cCI6MjA5MjQwNDAxM30.O7Pj8H1Ba5ZOGfQr7fFTMtYV-YK5uYO3QLPjvC2Fadg",
+        "EXPO_PUBLIC_GOOGLE_MAPS_API_KEY": "AIzaSyCMgTMbw_KQX3yMkVObG8G9oCzUApE4NBQ",
+        "EXPO_PUBLIC_GOOGLE_DIRECTIONS_API_KEY": "AIzaSyCMgTMbw_KQX3yMkVObG8G9oCzUApE4NBQ",
+        "EXPO_PUBLIC_GOOGLE_GEOCODING_API_KEY": "AIzaSyCMgTMbw_KQX3yMkVObG8G9oCzUApE4NBQ"
+      }
+    },
+    "production": {
+      "autoIncrement": false,
+      "android": {
+        "buildType": "app-bundle",
+        "credentialsSource": "local"
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://fybllsyjkevlwjqmcofc.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ5Ymxsc3lqa2V2bHdqcW1jb2ZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ4MDAzOTMsImV4cCI6MjA5MDM3NjM5M30.GEVE6jMFwjv9lNT77h9Nl9qx8QBiaEgzsEkg9bSsgmM",
+        "EXPO_PUBLIC_WORKER_SUPABASE_URL": "https://fobxxvncxovhwxlnzgzh.supabase.co",
+        "EXPO_PUBLIC_WORKER_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZvYnh4dm5jeG92aHd4bG56Z3poIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY4MjgwMTMsImV4cCI6MjA5MjQwNDAxM30.O7Pj8H1Ba5ZOGfQr7fFTMtYV-YK5uYO3QLPjvC2Fadg",
+        "EXPO_PUBLIC_GOOGLE_MAPS_API_KEY": "AIzaSyCMgTMbw_KQX3yMkVObG8G9oCzUApE4NBQ",
+        "EXPO_PUBLIC_GOOGLE_DIRECTIONS_API_KEY": "AIzaSyCMgTMbw_KQX3yMkVObG8G9oCzUApE4NBQ",
+        "EXPO_PUBLIC_GOOGLE_GEOCODING_API_KEY": "AIzaSyCMgTMbw_KQX3yMkVObG8G9oCzUApE4NBQ",
+        "EXPO_PUBLIC_ADMIN_EMAILS": "admin@joby.com"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

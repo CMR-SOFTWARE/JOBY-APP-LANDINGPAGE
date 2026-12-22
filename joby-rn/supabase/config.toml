@@ -6,3 +6,7 @@ verify_jwt = false
 # por eso no usamos la verificación automática del runtime (que es por-proyecto).
 [functions.admin-workers]
 verify_jwt = false
+
+# worker-contact valida la sesión del proyecto CLIENTE, igual que admin-workers.
+[functions.worker-contact]
+verify_jwt = false

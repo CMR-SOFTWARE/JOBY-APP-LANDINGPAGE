@@ -1,7 +1,3 @@
-/** URL pública de política de privacidad (debe coincidir con Play Console y estar accesible). */
-export const PRIVACY_POLICY_URL =
-  'https://sites.google.com/view/polticadeprivacidad-jobyoficio/p%C3%A1gina-principal';
-
 /**
  * Aviso destacado: qué dato se usa, para qué, y que no hay ubicación en segundo plano.
  * Usar en modales antes del permiso del sistema.

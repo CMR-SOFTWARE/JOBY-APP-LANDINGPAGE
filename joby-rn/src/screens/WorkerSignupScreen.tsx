@@ -12,13 +12,13 @@ import {
   ScrollView,
   Image,
   ActivityIndicator,
-  Linking,
   BackHandler,
   type TextInputProps,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
-import { PRIVACY_POLICY_URL } from '../constants/locationDisclosure';
+import { LegalLinks } from '../components/ui/LegalLinks';
+import { TERMS_VERSION } from '../constants/legal';
 import { requestForegroundLocationPermissionAfterInAppDisclosure } from '../utils/requestForegroundLocationPermission';
 import AvisoUbicacion from '../components/AvisoUbicacion';
 import { SUPPORT_PHONE } from '../constants/contact';
@@ -86,7 +86,6 @@ const toComparableProvince = (province: string) => {
 const MAX_PROFILE_IMAGE_BASE64_LEN = 6_000_000;
 
 const WorkerSignupScreen: React.FC = () => {
-  const TERMS_URL = PRIVACY_POLICY_URL;
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState(0);
@@ -320,14 +319,6 @@ const WorkerSignupScreen: React.FC = () => {
     );
   };
 
-  const handleOpenTerms = async () => {
-    try {
-      await Linking.openURL(TERMS_URL);
-    } catch {
-      Alert.alert('Error', 'No se pudo abrir términos y condiciones');
-    }
-  };
-
   const finishRegistration = async () => {
     setIsLoading(true);
     setSubmitError(null);
@@ -353,6 +344,7 @@ const WorkerSignupScreen: React.FC = () => {
           email: email.trim().toLowerCase(),
           password,
           birthDate,
+          termsVersion: TERMS_VERSION,
           profileImageBase64: photo?.base64,
           profileImageMime: photo?.mime,
           worker: {
@@ -405,7 +397,7 @@ const WorkerSignupScreen: React.FC = () => {
     } else {
       if (!/^\S+@\S+\.\S+$/.test(email.trim())) found.email = 'Revisá el correo electrónico';
       if (password.length < 6) found.password = 'Usá al menos 6 caracteres';
-      if (!acceptedTerms) found.terms = 'Aceptá los términos y condiciones para seguir';
+      if (!acceptedTerms) found.terms = 'Aceptá los términos y la política de privacidad para seguir';
     }
     return found;
   };
@@ -703,18 +695,16 @@ const WorkerSignupScreen: React.FC = () => {
                 style={s.terms}
                 onPress={() => setAcceptedTerms(!acceptedTerms)}
                 accessibilityRole="checkbox"
-                accessibilityState={{ checked: acceptedTerms }}
+                aria-checked={acceptedTerms}
               >
                 <Icon
                   name={acceptedTerms ? 'checkbox-marked' : 'checkbox-blank-outline'}
                   size={26}
                   color={acceptedTerms ? '#C2410C' : '#6B7280'}
                 />
-                <Text style={s.termsText}>Acepto los términos y condiciones</Text>
+                <Text style={s.termsText}>Acepto los términos y condiciones y la política de privacidad. Entiendo que mi perfil va a ser público y que los clientes registrados van a ver mi teléfono y mi correo.</Text>
               </TouchableOpacity>
-              <Text style={s.link} onPress={() => void handleOpenTerms()} accessibilityRole="link">
-                Leer términos y condiciones
-              </Text>
+              <LegalLinks />
               {problems.terms ? <Text style={s.error}>{problems.terms}</Text> : null}
             </View>
           </>
@@ -855,7 +845,6 @@ const s = StyleSheet.create({
   photoButton: { flex: 1 },
   terms: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 },
   termsText: { flex: 1, fontSize: 16, color: '#1F2937' },
-  link: { fontSize: 15, color: '#C2410C', textDecorationLine: 'underline', paddingVertical: 8 },
 
   footer: { backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#E5E7EB', paddingTop: 12 },
   submitError: { marginBottom: 10 },

@@ -34,6 +34,8 @@ type ReqBody = {
   password?: string;
   /** DD/MM/AAAA. Se verifica y no se guarda. Las versiones viejas de la app no la envían. */
   birthDate?: string;
+  /** Versión de los términos que aceptó (`src/constants/legal.ts`). */
+  termsVersion?: string;
   /** Imagen opcional (registro sin sesión: el cliente envía base64 y la función sube con service role). */
   profileImageBase64?: string;
   profileImageMime?: string;
@@ -101,7 +103,7 @@ async function uploadProfileImageFromBase64(
   return data.publicUrl;
 }
 
-function mapWorkerToRow(workerId: string, emailNorm: string, password: string, w: WorkerBody): Record<string, unknown> {
+function mapWorkerToRow(workerId: string, emailNorm: string, w: WorkerBody): Record<string, unknown> {
   const lat = w.location?.latitude ?? 0;
   const lng = w.location?.longitude ?? 0;
   const now = new Date().toISOString();
@@ -126,7 +128,6 @@ function mapWorkerToRow(workerId: string, emailNorm: string, password: string, w
     processed_at: null,
     created_at: now,
     document: (w.document ?? '').trim() || null,
-    password,
     city: (w.city ?? '').trim(),
     province: (w.province ?? '').trim(),
     country: null,
@@ -215,6 +216,7 @@ Deno.serve(async (req) => {
         role: 'worker',
         // Sin fecha (versiones viejas de la app) queda sin confirmar y se le pregunta al entrar.
         ...(body.birthDate !== undefined ? { adult_confirmed_at: new Date().toISOString() } : {}),
+        ...(/^\d{4}-\d{2}-\d{2}$/.test(String(body.termsVersion)) ? { terms_version: body.termsVersion } : {}),
       },
     });
 
@@ -272,7 +274,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    const row = mapWorkerToRow(createdUserId, emailRaw, password, workerPayload);
+    const row = mapWorkerToRow(createdUserId, emailRaw, workerPayload);
 
     const { error: insErr } = await admin.from('workers').insert(row);
     if (insErr) {
@@ -281,12 +283,6 @@ Deno.serve(async (req) => {
       createdUserId = null;
       return json({ error: `No se pudo guardar el perfil: ${insErr.message}` }, 500);
     }
-
-    const { error: pwdErr } = await admin.from('user_passwords').upsert(
-      { email: emailRaw, password, updated_at: new Date().toISOString() },
-      { onConflict: 'email' }
-    );
-    if (pwdErr) console.warn('[register-worker] user_passwords:', pwdErr);
 
     const { error: notifErr } = await admin.from('admin_notifications').insert({
       type: 'worker_registration_request',

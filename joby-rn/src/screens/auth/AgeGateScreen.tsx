@@ -3,6 +3,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleShe
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { confirmAdult, createAdultClientProfile, declareMinor, hasClientProfile, isAdultConfirmed } from '../../auth/clientProfile';
+import { takeClientDestination } from '../../auth/returnTo';
 import { refreshAuthUser } from '../../auth/session';
 import { refreshWorkerAuthUser } from '../../auth/workerSession';
 import { PressableScale } from '../../components/ui/PressableScale';
@@ -33,7 +34,7 @@ export default function AgeGateScreen() {
       if (!user) return router.replace(isWorker ? '/(auth)/worker-login' : '/(auth)/client-login');
       // Si no se puede leer el perfil se toma como cuenta existente: así nunca se borra por error.
       const exists = isWorker || (await hasClientProfile(user.id).catch(() => true));
-      if (exists && isAdultConfirmed(user)) return router.replace(isWorker ? '/worker/home' : '/client/home');
+      if (exists && isAdultConfirmed(user)) return router.replace(isWorker ? '/worker/home' : takeClientDestination());
       setIsNew(!exists);
     })();
   }, [router, isWorker]);
@@ -62,7 +63,7 @@ export default function AgeGateScreen() {
         if (!user) return router.replace('/(auth)/client-login');
         await createAdultClientProfile(user);
       }
-      router.replace(isWorker ? '/worker/home' : '/client/home');
+      router.replace(isWorker ? '/worker/home' : takeClientDestination());
     } catch (e) {
       console.error('[Edad]', e);
       setError('No pudimos guardar tu respuesta. Revisá tu conexión y probá de nuevo.');

@@ -6,6 +6,7 @@ import * as Linking from 'expo-linking';
 import { supabase } from '../../src/config/supabase';
 import { refreshAuthUser } from '../../src/auth/session';
 import { AGE_GATE_ROUTE, hasClientProfile } from '../../src/auth/clientProfile';
+import { takeClientDestination } from '../../src/auth/returnTo';
 import { isAdminEmail, isAdminUserId } from '../../src/config/admin';
 import { parseOAuthCodeFromUrl } from '../../src/utils/oauthRedirect';
 
@@ -63,7 +64,7 @@ export default function AuthCallbackScreen() {
       } else {
         // Google es solo para clientes. Sin perfil es una cuenta nueva: primero se pide la edad.
         const isNew = authUser && !(await hasClientProfile(authUser.id));
-        router.replace(isNew ? AGE_GATE_ROUTE : '/client/home');
+        router.replace(isNew ? AGE_GATE_ROUTE : takeClientDestination());
       }
     } catch (e) {
       console.error('[AuthCallback] Error inesperado:', e);

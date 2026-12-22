@@ -16,6 +16,7 @@ import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
+import { PREMIUM_ENABLED } from '../../constants/features';
 import { requestForegroundLocationPermissionAfterInAppDisclosure } from '../../utils/requestForegroundLocationPermission';
 import AvisoUbicacion from '../../components/AvisoUbicacion';
 import { getAuthUser, refreshAuthUser } from '../../auth/session';
@@ -638,14 +639,14 @@ const ClientHomeScreen: React.FC = () => {
           <Text style={[styles.bottomNavText, activeBottomTab === 'buscar' && styles.bottomNavTextActive]}>Buscar</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.bottomNavItem} onPress={handleBottomPremium}>
+        {PREMIUM_ENABLED && (<TouchableOpacity style={styles.bottomNavItem} onPress={handleBottomPremium}>
           <Icon
             name="star-outline"
             size={24}
             color={activeBottomTab === 'premium' ? COLORS.primary : '#9CA3AF'}
           />
           <Text style={[styles.bottomNavText, activeBottomTab === 'premium' && styles.bottomNavTextActive]}>Premium</Text>
-        </TouchableOpacity>
+        </TouchableOpacity>)}
       </View>
     </View>
   );

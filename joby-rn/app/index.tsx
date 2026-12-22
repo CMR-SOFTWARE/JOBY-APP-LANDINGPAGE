@@ -95,6 +95,11 @@ export default function IndexScreen() {
                 <Text style={[styles.optionAction, styles.workerAction]}>Comenzar <Icon name="arrow-right" size={16} color="#2563EB" /></Text>
               </View>
             </PressableScale>
+
+            <PressableScale style={styles.guestButton} onPress={() => router.push('/client/home')}>
+              <Icon name="eye-outline" size={22} color="#C2410C" />
+              <Text style={styles.guestText}>Mirar como invitado</Text>
+            </PressableScale>
           </Entrance>
 
           <Entrance index={4} style={styles.featuresList}>
@@ -226,6 +231,17 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderColor: '#BDD2F9',
   },
+  guestButton: {
+    minHeight: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    borderRadius: 26,
+    borderWidth: 1,
+    borderColor: '#C2410C',
+  },
+  guestText: { fontSize: 16, fontWeight: '600', color: '#C2410C' },
   optionIconWrapper: {
     width: 50,
     height: 50,

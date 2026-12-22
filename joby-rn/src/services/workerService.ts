@@ -95,14 +95,16 @@ export type GetWorkersByAreaMeta = {
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /**
- * Columnas que puede ver cualquier visitante. Nunca agregar `document` ni `password`:
- * la migración 010 le quita ese permiso al rol anónimo y un `select('*')` fallaría.
+ * Columnas que puede ver cualquier visitante. Nunca agregar `document`, `phone` ni `email`:
+ * las migraciones 010 y 016 le quitan ese permiso al rol anónimo y la consulta fallaría.
  */
 const PUBLIC_COLUMNS =
-  'id,uid,name,image_url,rating,description,phone,email,category,is_available,area_ids,' +
+  'id,uid,name,image_url,rating,description,category,is_available,area_ids,' +
   'location_lat,location_lng,status,city,province,country,profession,availability_status,last_seen,' +
   'max_job_distance,es_pro,pro_vence_el,identidad_verificada,matricula_verificada,' +
   'tiempo_respuesta_hrs,ranking_rubro';
+
+export type WorkerContact = { phone: string | null; email: string | null };
 
 export class WorkerService {
   static getWorkers(callback: (workers: WorkerModel[]) => void): () => void {
@@ -214,6 +216,29 @@ export class WorkerService {
     if (!data) return null;
     const row = data as unknown as Record<string, any>;
     return workerFromRow(row, row.id);
+  }
+
+  /** Teléfono y correo: el servidor los entrega solo a clientes con sesión. */
+  static async getContact(workerId: string): Promise<WorkerContact> {
+    const { data } = await supabase.auth.getSession();
+    const res = await fetch(`${workerSupabaseUrlExport.replace(/\/+$/, '')}/functions/v1/worker-contact`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: workerSupabaseAnonKeyExport,
+        Authorization: `Bearer ${data.session?.access_token ?? ''}`,
+      },
+      body: JSON.stringify({ workerId }),
+    }).catch(() => null);
+    const reply = (await res?.json().catch(() => null)) as (WorkerContact & { error?: string }) | null;
+    // Función sin publicar todavía (el navegador ni siquiera entrega el 404): se lee directo. Deja de funcionar al correr la migración 016; ahí se puede borrar.
+    if (!res || (res.status === 404 && !reply?.error)) {
+      const { data: row, error } = await publicWorkerSupabase.from(TABLE).select('phone,email').eq('id', workerId).maybeSingle();
+      if (error || !row) throw new Error('No pudimos cargar el contacto. Probá de nuevo.');
+      return { phone: row.phone || null, email: row.email || null };
+    }
+    if (!res?.ok || !reply) throw new Error(reply?.error || 'No pudimos cargar el contacto. Revisá tu conexión.');
+    return { phone: reply.phone || null, email: reply.email || null };
   }
 
   static async getWorkerById(workerId: string): Promise<WorkerModel | null> {

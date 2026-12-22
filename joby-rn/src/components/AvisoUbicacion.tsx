@@ -7,7 +7,7 @@ import {
   StyleSheet,
   Linking,
 } from 'react-native';
-import { PRIVACY_POLICY_URL } from '../constants/locationDisclosure';
+import { PRIVACY_POLICY_URL } from '../constants/legal';
 import { COLORS } from '../utils/constants';
 import { Icon } from './ui/Icon';
 

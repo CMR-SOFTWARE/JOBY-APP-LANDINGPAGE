@@ -3,7 +3,7 @@ export interface WorkerLocation {
   longitude: number;
 }
 
-/** Premium vigente: insignia verificado para clientes. */
+/** Premium vigente: insignia "Premium" en el listado. No certifica identidad. */
 export function workerPremiumVigente(w: Pick<WorkerModel, 'esPro' | 'proVenceEl'>): boolean {
   return Boolean(
     w.esPro &&
@@ -40,7 +40,6 @@ export interface WorkerModel {
   processedAt?: Date;
   createdAt?: Date;
   document?: string;
-  password?: string;
   city?: string;
   province?: string;
   country?: string;
@@ -124,7 +123,6 @@ export function workerFromFirestore(data: Record<string, any>, id: string): Work
     processedAt: parseDate(data['processedAt']),
     createdAt: parseDate(data['createdAt']),
     document: data['document'] ?? undefined,
-    password: data['password'] ?? undefined,
     city: data['city'] ?? undefined,
     province: data['province'] ?? undefined,
     country: data['country'] ?? undefined,
@@ -167,7 +165,6 @@ export function workerFromRow(row: Record<string, any>, id: string): WorkerModel
     processedAt: row.processed_at ? new Date(row.processed_at) : undefined,
     createdAt: row.created_at ? new Date(row.created_at) : undefined,
     document: row.document ?? undefined,
-    password: row.password ?? undefined,
     city: row.city ?? undefined,
     province: row.province ?? undefined,
     country: row.country ?? undefined,
@@ -211,7 +208,6 @@ export function workerToRow(worker: WorkerModel): Record<string, unknown> {
     processed_at: worker.processedAt?.toISOString() ?? null,
     created_at: worker.createdAt?.toISOString() ?? null,
     document: worker.document ?? null,
-    password: worker.password ?? null,
     city: worker.city ?? null,
     province: worker.province ?? null,
     country: worker.country ?? null,

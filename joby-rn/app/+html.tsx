@@ -10,6 +10,14 @@ input:focus-visible{outline-offset:0;border-radius:6px}
 ::selection{background:#FFD9BD}
 `;
 
+/**
+ * Si el código no carga (por ejemplo, un error que quedó en la memoria del navegador durante una publicación),
+ * lo pide de nuevo sin esa memoria y recarga una sola vez. Sin esto la pantalla se ve pero no responde.
+ */
+const RETRY = `addEventListener('error',function(e){var s=e.target;if(!s||s.tagName!=='SCRIPT'||!s.src)return;
+try{if(sessionStorage.getItem('joby.retry')===s.src)return;sessionStorage.setItem('joby.retry',s.src)}catch(_){return}
+fetch(s.src,{cache:'reload'}).then(function(r){if(r.ok)location.reload()}).catch(function(){})},true)`;
+
 /** Documento base de la versión web (no se usa en Android ni iOS). */
 export default function Root({ children }: PropsWithChildren) {
   return (
@@ -20,6 +28,7 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="theme-color" content="#FF7A22" />
         <meta name="description" content="Joby conecta a quienes necesitan un servicio con trabajadores de su zona." />
         <title>Joby</title>
+        <script dangerouslySetInnerHTML={{ __html: RETRY }} />
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
       </head>

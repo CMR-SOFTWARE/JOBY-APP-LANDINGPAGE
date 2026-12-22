@@ -9,11 +9,5 @@
   "redirects": [
     { "source": "/files/joby_landing", "destination": "/", "permanent": false },
     { "source": "/files/joby_landing.html", "destination": "/", "permanent": false }
-  ],
-  "headers": [
-    {
-      "source": "/app/_expo/static/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
-    }
   ]
 }

@@ -1,0 +1,7 @@
+ACCESOS/
+ACCESOS/**
+node_modules/
+.git/
+.expo/
+dist/
+build/

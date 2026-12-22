@@ -1,0 +1,9 @@
+# Evita EBUSY al empaquetar (locks de Gradle en Windows)
+android/.gradle
+android/.gradle/**
+android/app/build
+android/app/build/**
+android/build
+android/build/**
+.gradle
+.gradle/**

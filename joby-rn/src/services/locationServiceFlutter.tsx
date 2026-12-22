@@ -341,10 +341,10 @@ export class LocationServiceFlutter {
       return {
         latitude: lat,
         longitude: lon,
-        city: 'Desconocida',
-        province: 'Desconocida',
+        city: '',
+        province: '',
         country: 'Argentina',
-        address: 'Ubicación desconocida',
+        address: '',
       };
     } catch (error) {
       console.error('❌ Error en geocoding inverso:', error);

@@ -65,7 +65,7 @@ const HomeWorkerScreen: React.FC = () => {
   const scrollRef = useRef<ScrollView>(null);
   const [premiumSectionY, setPremiumSectionY] = useState(0);
   const [worker, setWorker] = useState<WorkerData | null>(null);
-  const [points, setPoints] = useState<PointsData>({ totalPoints: 0, currentStreak: 0 });
+  const [points, setPoints] = useState<PointsData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [avatarLoadError, setAvatarLoadError] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
@@ -173,7 +173,7 @@ const HomeWorkerScreen: React.FC = () => {
       // El perfil ya está listo: los puntos se completan después.
       if (!options?.silent) setIsLoading(false);
       const userPoints = await PointsService.processUserLogin(user.id);
-      if (userPoints) {
+      if (userPoints?.totalPoints) {
         setPoints({ totalPoints: userPoints.totalPoints, currentStreak: userPoints.currentStreak });
       }
     } catch (error) {
@@ -349,7 +349,7 @@ const HomeWorkerScreen: React.FC = () => {
             </View>
           </View>
 
-          {/* Points / Streak Card */}
+          {points ? (
           <View style={styles.pointsCard}>
             <View style={styles.pointsRow}>
               <View style={styles.pointsLeft}>
@@ -364,6 +364,7 @@ const HomeWorkerScreen: React.FC = () => {
               </View>
             </View>
           </View>
+          ) : null}
 
           {/* Accesos rápidos (incluye Premium) */}
           <View style={styles.actionsRow}>

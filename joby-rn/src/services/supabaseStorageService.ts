@@ -1,6 +1,6 @@
 import { workerSupabase } from '../config/supabase';
 import { getWorkerAuthUser } from '../auth/workerSession';
-import { sourceToBlobForStorage } from '../utils/imageUriForUpload';
+import { imageForUpload } from '../utils/imageUriForUpload';
 
 const BUCKET = 'joby';
 
@@ -21,33 +21,13 @@ export class SupabaseStorageService {
       const user = getWorkerAuthUser();
       if (!user) throw new Error('Usuario no autenticado');
 
-      let ext = 'jpg';
-      let blob: Blob;
-
-      if (typeof source === 'string') {
-        blob = await sourceToBlobForStorage(source, opts?.contentType);
-        const mime = (blob.type || opts?.contentType || '').toLowerCase();
-        ext = mime.includes('png') ? 'png' : mime.includes('webp') ? 'webp' : 'jpg';
-      } else {
-        blob = source;
-        const sourceAny = source as Blob & { name?: string; type?: string };
-        const fileName = sourceAny?.name;
-        const mimeType = sourceAny?.type;
-        ext =
-          fileName?.split('.').pop()?.toLowerCase() ||
-          mimeType?.split('/').pop()?.toLowerCase() ||
-          'jpg';
-      }
-
-      let safeExt = ext === 'jpeg' ? 'jpg' : ext;
-      if (!['jpg', 'png', 'webp'].includes(safeExt)) safeExt = 'jpg';
-      const path = `profile_images/${user.id}_${Date.now()}.${safeExt}`;
+      const { body, contentType } = await imageForUpload(source, opts?.contentType);
+      const ext = contentType.includes('png') ? 'png' : contentType.includes('webp') ? 'webp' : 'jpg';
+      const path = `profile_images/${user.id}_${Date.now()}.${ext}`;
 
       console.log('📷 Subiendo imagen de perfil:', path);
 
-      const contentType = opts?.contentType || blob.type || 'image/jpeg';
-
-      const { error: upErr } = await workerSupabase.storage.from(BUCKET).upload(path, blob, {
+      const { error: upErr } = await workerSupabase.storage.from(BUCKET).upload(path, body, {
         upsert: true,
         contentType,
       });
@@ -71,11 +51,11 @@ export class SupabaseStorageService {
       const path = `area_images/${Date.now()}_image.jpg`;
       console.log('📷 Subiendo imagen de área:', path);
 
-      const blob = await sourceToBlobForStorage(uri, 'image/jpeg');
+      const { body, contentType } = await imageForUpload(uri, 'image/jpeg');
 
-      const { error: upErr } = await workerSupabase.storage.from(BUCKET).upload(path, blob, {
+      const { error: upErr } = await workerSupabase.storage.from(BUCKET).upload(path, body, {
         upsert: true,
-        contentType: 'image/jpeg',
+        contentType,
       });
       if (upErr) throw upErr;
 
@@ -105,11 +85,11 @@ export class SupabaseStorageService {
       const user = getWorkerAuthUser();
       if (!user) throw new Error('Usuario no autenticado');
 
-      const blob = await sourceToBlobForStorage(uri);
+      const { body, contentType } = await imageForUpload(uri);
 
-      const { error: upErr } = await workerSupabase.storage.from(BUCKET).upload(path, blob, {
+      const { error: upErr } = await workerSupabase.storage.from(BUCKET).upload(path, body, {
         upsert: true,
-        contentType: blob.type || 'image/jpeg',
+        contentType,
       });
       if (upErr) throw upErr;
 

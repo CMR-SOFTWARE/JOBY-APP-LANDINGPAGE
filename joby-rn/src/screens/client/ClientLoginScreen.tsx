@@ -27,6 +27,7 @@ import { openPrivacyPolicy, requestForegroundLocationPermissionAfterInAppDisclos
 import { AGE_GATE_ROUTE, hasClientProfile } from '../../auth/clientProfile';
 import { takeClientDestination } from '../../auth/returnTo';
 import { supabase } from '../../config/supabase';
+import LocationServiceFlutter from '../../services/locationServiceFlutter';
 import { getAuthUser, refreshAuthUser } from '../../auth/session';
 import { locationStore } from '../../stores/locationStore';
 import { isAdminEmail, isAdminUserId } from '../../config/admin';
@@ -277,8 +278,11 @@ const ClientLoginScreen: React.FC = () => {
         return;
       }
       navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          locationStore.set({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        async (pos) => {
+          const { latitude: lat, longitude: lng } = pos.coords;
+          // Sin la ciudad no se pueden filtrar los trabajadores ni buscar los locales.
+          const place = await LocationServiceFlutter.getLocationFromCoordinates(lat, lng);
+          locationStore.set({ lat, lng, city: place?.city || undefined, province: place?.province || undefined });
           setLocationStatus('¡Ubicación obtenida!');
           setIsGettingLocation(false);
           setTimeout(() => {

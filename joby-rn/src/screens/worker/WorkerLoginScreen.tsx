@@ -50,7 +50,10 @@ const WorkerLoginScreen: React.FC = () => {
       } catch {
         (window as any).location.href = webPath(path);
       }
-      setTimeout(() => { (window as any).location.href = webPath(path); }, 2000);
+      // Solo si la navegación no se completó: si no, recargaba la pantalla recién abierta.
+      setTimeout(() => {
+        if (window.location.pathname === webPath('/worker-login')) window.location.href = webPath(path);
+      }, 2000);
     } else {
       router.replace(path as any);
     }

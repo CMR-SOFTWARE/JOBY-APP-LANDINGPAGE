@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
+import { displayImageUrl } from '../utils/displayImageUrl';
 import { getWorkerAuthUser, refreshWorkerAuthUser } from '../auth/workerSession';
 import { WorkerModel } from '../models/WorkerModel';
 import { AreaModel } from '../models/AreaModel';
@@ -300,7 +301,7 @@ const EditProfileWorkerScreen: React.FC = () => {
         {/* Profile Image */}
         <View style={st.imageSection}>
           {(localImageUri || worker?.imageUrl) ? (
-            <Image source={{ uri: localImageUri || worker?.imageUrl }} style={st.profileImage} />
+            <Image source={{ uri: localImageUri || displayImageUrl(worker?.imageUrl) || undefined }} style={st.profileImage} />
           ) : (
             <View style={st.profileImagePlaceholder}>
               <Text style={st.profileInitial}>{name?.charAt(0).toUpperCase() || '?'}</Text>

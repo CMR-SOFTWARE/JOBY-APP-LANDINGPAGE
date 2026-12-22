@@ -6,6 +6,7 @@
  *   supabase functions deploy places-proxy --project-ref <ref>
  */
 import { takeQuota, type Limits } from '../_shared/quota.ts';
+import { keywordFor } from './keywords.ts';
 
 const MAPS = 'https://maps.googleapis.com/maps/api';
 const MAX_RADIUS = 5000;
@@ -20,7 +21,7 @@ const LIMITS: Record<'geocode' | 'nearby' | 'photo', Limits> = {
   photo: { hourPerCaller: 30, day: 60, month: 900 },
 };
 
-/** Rubros que usa la app (ListWorkerScreen). Cualquier otro tipo se rechaza. */
+/** Rubros que usa la app (ListWorkerScreen). Cualquier otro tipo se rechaza. Los demás rubros van por palabra (keywords.ts). */
 const TYPES = new Set([
   'plumber', 'electrician', 'locksmith', 'hardware_store', 'moving_company', 'lawyer', 'accounting',
   'real_estate_agency', 'dentist', 'doctor', 'veterinary_care', 'pharmacy', 'hair_care', 'beauty_salon',
@@ -46,10 +47,13 @@ function googleUrl(p: Record<string, unknown>, key: string): string | null {
     return `${MAPS}/geocode/json?${new URLSearchParams({ address, language: 'es', region: 'ar', key })}`;
   }
   if (p.action === 'nearby') {
-    if (!inArgentina(p.lat, p.lng) || !TYPES.has(String(p.type))) return null;
+    if (!inArgentina(p.lat, p.lng)) return null;
+    const keyword = keywordFor(p.area);
+    if (!keyword && !TYPES.has(String(p.type))) return null;
     const radius = Math.min(Math.max(Number(p.radius) || MAX_RADIUS, 100), MAX_RADIUS);
     return `${MAPS}/place/nearbysearch/json?${new URLSearchParams({
-      location: `${p.lat},${p.lng}`, radius: String(radius), type: String(p.type), language: 'es', key,
+      location: `${p.lat},${p.lng}`, radius: String(radius), language: 'es', key,
+      ...(keyword ? { keyword } : { type: String(p.type) }),
     })}`;
   }
   if (p.action === 'photo') {
@@ -74,6 +78,11 @@ export async function handler(req: Request): Promise<Response> {
     return json({ error: 'Body inválido o no es JSON.' }, 400);
   }
   if (payload?.action === 'ping') return json({ ok: true, keyPresent: true });
+
+  // Rubro nuevo que todavía no tiene palabra: se avisa sin gastar una consulta.
+  if (payload?.action === 'nearby' && payload.area && !keywordFor(payload.area)) {
+    return json({ data: { status: 'UNKNOWN_AREA' } });
+  }
 
   const url = payload && googleUrl(payload, key);
   if (!url) return json({ error: 'Pedido inválido.' }, 400);

@@ -1,4 +1,4 @@
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { SUPPORT_PHONE } from '../constants/contact';
 import { WorkerModel } from '../models/WorkerModel';
 
@@ -9,7 +9,7 @@ export class NotificationService {
     return (full.split(',')[1] ?? full).trim().split(/\s+/)[0] || 'trabajador';
   }
 
-  private static normalizePhone(raw: string): string {
+  static normalizePhone(raw: string): string {
     const digits = (raw || '').replace(/[^\d]/g, '');
     if (!digits) return '';
     // Sin código de país: WhatsApp exige 549 para los celulares de Argentina.
@@ -52,7 +52,8 @@ export class NotificationService {
     const appUrl = `whatsapp://send?phone=${cleanPhone}`;
     const webUrl = `https://wa.me/${cleanPhone}`;
 
-    const canOpenApp = await Linking.canOpenURL(appUrl).catch(() => false);
+    // En la web canOpenURL siempre dice que sí, y sin la app instalada no se abría nada.
+    const canOpenApp = Platform.OS !== 'web' && (await Linking.canOpenURL(appUrl).catch(() => false));
     if (canOpenApp) {
       await Linking.openURL(appUrl);
       return true;
@@ -87,7 +88,8 @@ export class NotificationService {
     const appUrl = `whatsapp://send?phone=${cleanPhone}&text=${encoded}`;
     const webUrl = `https://wa.me/${cleanPhone}?text=${encoded}`;
 
-    const canOpenApp = await Linking.canOpenURL(appUrl).catch(() => false);
+    // En la web canOpenURL siempre dice que sí, y sin la app instalada no se abría nada.
+    const canOpenApp = Platform.OS !== 'web' && (await Linking.canOpenURL(appUrl).catch(() => false));
     if (canOpenApp) {
       await Linking.openURL(appUrl);
       return true;

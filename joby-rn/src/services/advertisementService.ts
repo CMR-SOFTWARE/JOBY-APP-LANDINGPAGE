@@ -1,4 +1,5 @@
 import { supabase } from '../config/supabase';
+import { newId } from '../utils/newId';
 import { liveRows, type LiveError } from './liveTable';
 import { AdvertisementModel, advertisementFromRow, advertisementToRow } from '../models/AdvertisementModel';
 
@@ -24,7 +25,7 @@ export class AdvertisementService {
   }
 
   static async addAdvertisement(ad: AdvertisementModel): Promise<void> {
-    const { error } = await supabase.from(TABLE).insert(advertisementToRow(ad));
+    const { error } = await supabase.from(TABLE).insert({ id: newId(), ...advertisementToRow(ad) });
     if (error) throw error;
   }
 

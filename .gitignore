@@ -92,3 +92,7 @@ eas-log3.txt
 
 # Notas internas
 PENDIENTES.md
+EJECUTAR_EN_SUPABASE.sql
+
+# Sitio armado para Vercel
+/public-web/

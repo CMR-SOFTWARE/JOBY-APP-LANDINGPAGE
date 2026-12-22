@@ -25,6 +25,7 @@ import AuthServiceFlutter from '../../services/authServiceFlutter';
 import { disabledAccountMessage } from '../../utils/authErrors';
 import { BackButton } from '../../components/ui/BackButton';
 import { HelpButton } from '../../components/ui/HelpButton';
+import { webPath, webUrl } from '../../utils/webPath';
 
 /**
  * PANTALLA DE LOGIN PARA TRABAJADORES
@@ -49,9 +50,9 @@ const WorkerLoginScreen: React.FC = () => {
       try {
         router.replace(path as any);
       } catch {
-        (window as any).location.href = path;
+        (window as any).location.href = webPath(path);
       }
-      setTimeout(() => { (window as any).location.href = path; }, 2000);
+      setTimeout(() => { (window as any).location.href = webPath(path); }, 2000);
     } else {
       router.replace(path as any);
     }
@@ -174,7 +175,7 @@ const WorkerLoginScreen: React.FC = () => {
     }
     const redirectTo =
       Platform.OS === 'web'
-        ? `${window.location.origin}/reset-password?role=worker`
+        ? webUrl('/reset-password?role=worker')
         : 'joby://reset-password?role=worker';
     workerSupabase.auth
       .resetPasswordForEmail(normalizedEmail, { redirectTo })

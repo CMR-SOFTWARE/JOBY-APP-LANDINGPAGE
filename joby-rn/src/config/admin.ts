@@ -7,12 +7,12 @@ const rawAdminEmails = process.env.EXPO_PUBLIC_ADMIN_EMAILS || 'admin@joby.com';
 
 export const ADMIN_USER_IDS: string[] = raw
   .split(',')
-  .map((s) => s.trim())
+  .map((s: string) => s.trim())
   .filter(Boolean);
 
 export const ADMIN_EMAILS: string[] = rawAdminEmails
   .split(',')
-  .map((s) => s.trim().toLowerCase())
+  .map((s: string) => s.trim().toLowerCase())
   .filter(Boolean);
 
 export function isAdminUserId(userId: string | undefined | null): boolean {

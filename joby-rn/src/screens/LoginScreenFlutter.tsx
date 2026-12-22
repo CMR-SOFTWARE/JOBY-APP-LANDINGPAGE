@@ -26,6 +26,7 @@ import { refreshAuthUser } from '../auth/session';
 import AuthServiceFlutter from '../services/authServiceFlutter';
 import { parseOAuthCodeFromUrl, parseOAuthErrorFromUrl, parseOAuthTokensFromUrl } from '../utils/oauthRedirect';
 import { HelpButton } from '../components/ui/HelpButton';
+import { webPath, webUrl } from '../utils/webPath';
 WebBrowser.maybeCompleteAuthSession();
 
 // Inline location store - shared via module-level variable
@@ -56,12 +57,12 @@ const LoginScreenFlutter: React.FC = () => {
         router.replace(path as any);
       } catch {
         console.log('[Nav] router.replace failed, using window.location');
-        (window as any).location.href = path;
+        (window as any).location.href = webPath(path);
       }
       // Fallback if router.replace doesn't trigger within 2 seconds
       setTimeout(() => {
         console.log('[Nav] Fallback redirect to:', path);
-        (window as any).location.href = path;
+        (window as any).location.href = webPath(path);
       }, 2000);
     } else {
       router.replace(path as any);
@@ -145,7 +146,7 @@ const LoginScreenFlutter: React.FC = () => {
     }
     const redirectTo =
       Platform.OS === 'web'
-        ? (typeof window !== 'undefined' ? `${window.location.origin}/reset-password?role=client` : undefined)
+        ? (typeof window !== 'undefined' ? webUrl('/reset-password?role=client') : undefined)
         : 'joby://reset-password?role=client';
     supabase.auth
       .resetPasswordForEmail(normalizedEmail, { redirectTo })
@@ -164,7 +165,7 @@ const LoginScreenFlutter: React.FC = () => {
       if (Platform.OS === 'web') {
         const { error: oErr } = await supabase.auth.signInWithOAuth({
           provider: 'google',
-          options: { redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined },
+          options: { redirectTo: typeof window !== 'undefined' ? webUrl('/auth/callback?role=client') : undefined },
         });
         if (oErr) throw oErr;
         if (chosenRole === 'client') {

@@ -33,6 +33,7 @@ import { parseOAuthCodeFromUrl, parseOAuthErrorFromUrl, parseOAuthTokensFromUrl 
 import { disabledAccountMessage } from '../../utils/authErrors';
 import { BackButton } from '../../components/ui/BackButton';
 import { HelpButton } from '../../components/ui/HelpButton';
+import { webPath, webUrl } from '../../utils/webPath';
 
 export { locationStore };
 WebBrowser.maybeCompleteAuthSession();
@@ -62,7 +63,7 @@ const ClientLoginScreen: React.FC = () => {
       try {
         router.replace(path as any);
       } catch {
-        (window as any).location.href = path;
+        (window as any).location.href = webPath(path);
       }
     } else {
       router.replace(path as any);
@@ -178,7 +179,7 @@ const ClientLoginScreen: React.FC = () => {
     }
     const redirectTo =
       Platform.OS === 'web'
-        ? (typeof window !== 'undefined' ? `${window.location.origin}/reset-password?role=client` : undefined)
+        ? (typeof window !== 'undefined' ? webUrl('/reset-password?role=client') : undefined)
         : 'joby://reset-password?role=client';
     supabase.auth
       .resetPasswordForEmail(normalizedEmail, { redirectTo })
@@ -197,7 +198,7 @@ const ClientLoginScreen: React.FC = () => {
       if (Platform.OS === 'web') {
         const { error: oErr } = await supabase.auth.signInWithOAuth({
           provider: 'google',
-          options: { redirectTo: `${window.location.origin}/auth/callback?role=client` },
+          options: { redirectTo: webUrl('/auth/callback?role=client') },
         });
         if (oErr) throw oErr;
         // El navegador pasa a Google y vuelve por /auth/callback.

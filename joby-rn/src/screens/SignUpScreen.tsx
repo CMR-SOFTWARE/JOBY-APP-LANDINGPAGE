@@ -32,6 +32,7 @@ import { locationStore } from './client/ClientLoginScreen';
 import { parseOAuthCodeFromUrl, parseOAuthErrorFromUrl, parseOAuthTokensFromUrl } from '../utils/oauthRedirect';
 import { BackButton } from '../components/ui/BackButton';
 import { HelpButton } from '../components/ui/HelpButton';
+import { webPath, webUrl } from '../utils/webPath';
 WebBrowser.maybeCompleteAuthSession();
 
 const SignUpScreen = () => {
@@ -54,7 +55,7 @@ const SignUpScreen = () => {
       router.replace('/client/home');
     } catch {
       if (Platform.OS === 'web') {
-        (window as any).location.href = '/client/home';
+        (window as any).location.href = webPath('/client/home');
       }
     }
   };
@@ -229,7 +230,7 @@ const SignUpScreen = () => {
       if (Platform.OS === 'web') {
         const { error } = await supabase.auth.signInWithOAuth({
           provider: 'google',
-          options: { redirectTo: `${window.location.origin}/auth/callback?role=client` },
+          options: { redirectTo: webUrl('/auth/callback?role=client') },
         });
         if (error) throw error;
       } else {

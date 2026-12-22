@@ -39,6 +39,7 @@ import { Icon } from '../components/ui/Icon';
 import { listReports, setReportStatus, type Report } from '../services/safetyService';
 import { MinorBadge, MinorsPanel, type Minor } from './admin/MinorsPanel';
 import { ReportsPanel } from './admin/ReportsPanel';
+import { webPath } from '../utils/webPath';
 
 const TABS = ['Solicitudes', 'Reportes', 'Menores', 'Trabajos', 'Trabajadores', 'Servicios', 'Publicidades', 'Ubicación', 'Puntos'];
 
@@ -132,12 +133,12 @@ const HomeAdminScreen: React.FC = () => {
       try {
         router.replace(path as any);
       } catch {
-        (window as any).location.href = path;
+        (window as any).location.href = webPath(path);
       }
       // Fallback web: algunos estados no disparan replace correctamente.
       setTimeout(() => {
-        if (typeof window !== 'undefined' && window.location.pathname !== path) {
-          (window as any).location.href = path;
+        if (typeof window !== 'undefined' && window.location.pathname !== webPath(path)) {
+          (window as any).location.href = webPath(path);
         }
       }, 1200);
       return;

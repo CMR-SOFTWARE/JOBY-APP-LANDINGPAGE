@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci --prefix joby-rn --no-audit --no-fund",
+  "buildCommand": "npm run web:vercel --prefix joby-rn",
+  "outputDirectory": "public-web",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    { "source": "/files/joby_landing", "destination": "/", "permanent": false },
+    { "source": "/files/joby_landing.html", "destination": "/", "permanent": false }
+  ],
+  "headers": [
+    {
+      "source": "/app/_expo/static/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    }
+  ]
+}

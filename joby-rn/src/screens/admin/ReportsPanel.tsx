@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
   loading: { marginTop: 32 },
   empty: { textAlign: 'center', color: '#6B7280', marginTop: 32, fontSize: 16 },
   error: { fontSize: 14, lineHeight: 20, color: '#991B1B', backgroundColor: '#FEE2E2', borderRadius: 12, padding: 12 },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E5E7EB', padding: 16, gap: 6 },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#EAE5E1', padding: 16, gap: 6 },
   cardUrgent: { borderColor: '#F87171', backgroundColor: '#FEF2F2' },
   category: { fontSize: 16, fontWeight: '700', color: '#1F2937' },
   categoryUrgent: { color: '#B91C1C' },

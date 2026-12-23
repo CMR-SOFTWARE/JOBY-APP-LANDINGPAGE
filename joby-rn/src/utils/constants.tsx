@@ -1,6 +1,6 @@
 // Constantes centralizadas - reduce duplicación
 export const COLORS = {
-  primary: '#FF7A22',
+  primary: '#C2410C',
   white: '#FFFFFF',
   black: '#1F2937',
   gray: {

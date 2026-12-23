@@ -1,29 +1,20 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-  StatusBar,
-  Alert,
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  Modal,
-  ActivityIndicator,
-} from 'react-native';
+import { Alert, Platform, StyleSheet, View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import * as ExpoLinking from 'expo-linking';
-import { LinearGradient } from 'expo-linear-gradient';
-import { AntDesign } from '@expo/vector-icons';
-import { Icon } from '../../components/ui/Icon';
 import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import { LegalLinks } from '../../components/ui/LegalLinks';
-import { LOCATION_DISCLOSURE_SUMMARY } from '../../constants/locationDisclosure';
-import { openPrivacyPolicy, requestForegroundLocationPermissionAfterInAppDisclosure } from '../../utils/requestForegroundLocationPermission';
+import { AuthShell } from '../../components/AuthShell';
+import { ActionButton } from '../../components/ui/ActionButton';
+import { Field } from '../../components/ui/Field';
+import { LinkText } from '../../components/ui/LinkText';
+import { Notice } from '../../components/ui/Notice';
+import { C } from '../../constants/design';
+import { haptics } from '../../utils/haptics';
+import { GoogleButton } from '../../components/GoogleButton';
+import { LocationPermissionSheet } from '../../components/LocationPermissionSheet';
+import { requestForegroundLocationPermissionAfterInAppDisclosure } from '../../utils/requestForegroundLocationPermission';
 import { AGE_GATE_ROUTE, hasClientProfile } from '../../auth/clientProfile';
 import { takeClientDestination } from '../../auth/returnTo';
 import { supabase } from '../../config/supabase';
@@ -33,8 +24,6 @@ import { locationStore } from '../../stores/locationStore';
 import { isAdminEmail, isAdminUserId } from '../../config/admin';
 import { parseOAuthCodeFromUrl, parseOAuthErrorFromUrl, parseOAuthTokensFromUrl } from '../../utils/oauthRedirect';
 import { disabledAccountMessage } from '../../utils/authErrors';
-import { BackButton } from '../../components/ui/BackButton';
-import { HelpButton } from '../../components/ui/HelpButton';
 import { webPath, webUrl } from '../../utils/webPath';
 
 export { locationStore };
@@ -50,7 +39,6 @@ const ClientLoginScreen: React.FC = () => {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [obscureText, setObscureText] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -71,6 +59,7 @@ const ClientLoginScreen: React.FC = () => {
   };
 
   const showError = (msg: string) => {
+    haptics.error();
     setErrorMsg(msg);
     setSuccessMsg('');
     setTimeout(() => setErrorMsg(''), 5000);
@@ -92,7 +81,7 @@ const ClientLoginScreen: React.FC = () => {
   const handleLogin = async () => {
     const normalizedEmail = email.trim().toLowerCase();
     if (!normalizedEmail || !password) {
-      showError('Por favor completa todos los campos');
+      showError('Completá todos los campos');
       return;
     }
 
@@ -174,7 +163,7 @@ const ClientLoginScreen: React.FC = () => {
   const handleForgotPassword = () => {
     const normalizedEmail = email.trim().toLowerCase();
     if (!normalizedEmail) {
-      showError('Ingrese su email primero para recuperar la contraseña');
+      showError('Escribí tu email primero para recuperar la contraseña');
       return;
     }
     const redirectTo =
@@ -340,325 +329,57 @@ const ClientLoginScreen: React.FC = () => {
   };
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F3EFE9" />
-
-      {/* Location Permission Modal */}
-      <Modal visible={showLocationModal} transparent animationType="fade">
-        <LinearGradient colors={['rgba(17,24,39,0.35)', 'rgba(17,24,39,0.35)']} style={styles.locationOverlay}>
-          <View style={styles.locationContent}>
-            <View style={styles.locationIconCircle}>
-              <Icon name="map-marker-radius-outline" size={52} color="#C2410C" />
-            </View>
-            <Text style={styles.locationTitle}>¿Dónde estás?</Text>
-            <ScrollView style={styles.locationDisclosureScroll} showsVerticalScrollIndicator>
-              <Text style={styles.locationSubtitle}>{LOCATION_DISCLOSURE_SUMMARY}</Text>
-            </ScrollView>
-            <TouchableOpacity onPress={openPrivacyPolicy} style={{ paddingVertical: 8 }}>
-              <Text style={styles.locationPrivacyLink}>Política de privacidad</Text>
-            </TouchableOpacity>
-            {locationStatus ? (
-              <Text style={styles.locationStatus}>{locationStatus}</Text>
-            ) : null}
-            {!isGettingLocation ? (
-              <TouchableOpacity style={styles.locationAllowBtn} onPress={handleAllowLocation}>
-                <Icon name="crosshairs-gps" size={20} color="#FFFFFF" />
-                <Text style={styles.locationAllowText}>Permitir acceso a mi ubicación</Text>
-              </TouchableOpacity>
-            ) : (
-              <View style={{ alignItems: 'center', gap: 14, marginBottom: 20 }}>
-                <ActivityIndicator size="large" color="#FF7A22" />
-                <Text style={{ color: '#FF7A22', fontSize: 15, fontWeight: '500' }}>{locationStatus}</Text>
-              </View>
-            )}
-            {!isGettingLocation && (
-              <TouchableOpacity onPress={handleSkipLocation} style={{ paddingVertical: 12 }}>
-                <Text style={styles.locationSkipText}>Omitir por ahora</Text>
-              </TouchableOpacity>
-            )}
-            <Text style={styles.locationNote}>Tu ubicación solo se usa para mostrarte trabajadores cercanos.</Text>
-          </View>
-        </LinearGradient>
-      </Modal>
-
-      <LinearGradient
-        colors={['#F3EFE9', '#F3EFE9']}
-        start={{ x: 0.1, y: 0 }}
-        end={{ x: 0.9, y: 1 }}
-        style={styles.gradient}
-      >
-        <KeyboardAvoidingView
-          style={styles.keyboardView}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        >
-          <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-            <View style={styles.topBar}>
-              <BackButton tone="light" />
-              <HelpButton />
-            </View>
-            <View style={styles.brandSection}>
-              <LinearGradient
-                colors={['#F4A261', '#FF7A2F']}
-                start={{ x: 0.1, y: 0 }}
-                end={{ x: 0.9, y: 1 }}
-                style={styles.brandLogoWrap}
-              >
-                <Image
-                  source={require('../../../assets/images/logo-transparent.png')}
-                  style={styles.brandLogo}
-                  resizeMode="contain"
-                />
-              </LinearGradient>
-            </View>
-
-            <View style={styles.formContainer}>
-              <View style={styles.formCard}>
-                <Text style={styles.formTitle}>Iniciar sesión</Text>
-
-                <Text style={styles.label}>Email</Text>
-                <TextInput
-                  style={styles.input}
-                  value={email}
-                  onChangeText={setEmail}
-                  placeholder="tu@email.com"
-                  placeholderTextColor="#9CA3AF"
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
-
-                <Text style={styles.label}>Contraseña</Text>
-                <View style={styles.passwordContainer}>
-                  <TextInput
-                    style={styles.passwordInput}
-                    value={password}
-                    onChangeText={setPassword}
-                    placeholder="••••••••"
-                    placeholderTextColor="#9CA3AF"
-                    secureTextEntry={obscureText}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    keyboardType="default"
-                  />
-                  <TouchableOpacity
-                    onPress={() => setObscureText(!obscureText)}
-                    style={styles.eyeButton}
-                    accessibilityRole="button"
-                    accessibilityLabel={obscureText ? 'Mostrar contraseña' : 'Ocultar contraseña'}
-                  >
-                    <Icon name={obscureText ? 'eye-outline' : 'eye-off-outline'} size={22} color="#6B7280" />
-                  </TouchableOpacity>
-                </View>
-
-                {errorMsg ? (
-                  <View style={styles.errorBanner}>
-                    <Text style={styles.bannerText}>{errorMsg}</Text>
-                  </View>
-                ) : null}
-                {successMsg ? (
-                  <View style={styles.successBanner}>
-                    <Text style={styles.bannerText}>{successMsg}</Text>
-                  </View>
-                ) : null}
-
-                <TouchableOpacity onPress={handleForgotPassword} style={styles.forgotLinkBtn}>
-                  <Text style={styles.forgotLinkText}>¿Olvidaste tu contraseña?</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[styles.primaryButton, isLoading && styles.disabledButton]}
-                  onPress={handleLogin}
-                  disabled={isLoading}
-                >
-                  <Text style={styles.primaryButtonText}>{isLoading ? 'Ingresando...' : 'Ingresar'}</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity onPress={navigateToSignUp} style={styles.signupRow}>
-                  <Text style={styles.signupText}>¿No tenés cuenta? </Text>
-                  <Text style={styles.signupLinkText}>Registrate</Text>
-                </TouchableOpacity>
-                <TouchableOpacity onPress={() => router.replace('/client/home')} style={styles.signupRow}>
-                  <Text style={styles.signupLinkText}>Seguir como invitado</Text>
-                </TouchableOpacity>
-              </View>
-
-              <View style={styles.dividerRow}>
-                <View style={styles.dividerLine} />
-                <Text style={styles.dividerText}>O continuar con</Text>
-                <View style={styles.dividerLine} />
-              </View>
-
-              <View style={styles.socialRow}>
-                <TouchableOpacity style={styles.socialButton} onPress={handleGoogleLogin}>
-                  <AntDesign name="google" size={18} color="#DB4437" />
-                  <Text style={styles.socialButtonText}>Google</Text>
-                </TouchableOpacity>
-              </View>
-              <LegalLinks intro="Al continuar con Google confirmás que sos mayor de 18 años y aceptás los términos y la política de privacidad." />
-
-            </View>
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </LinearGradient>
-    </View>
+    <>
+      <LocationPermissionSheet
+        visible={showLocationModal}
+        busy={isGettingLocation}
+        status={locationStatus}
+        onAllow={() => void handleAllowLocation()}
+        onSkip={handleSkipLocation}
+      />
+      <AuthShell title="Iniciar sesión" subtitle="Entrá para contactar trabajadores de tu zona.">
+        <Field
+          label="Email"
+          icon="email-outline"
+          value={email}
+          onChangeText={setEmail}
+          placeholder="tu@email.com"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="email"
+        />
+        <View>
+          <Field
+            label="Contraseña"
+            icon="lock-outline"
+            password
+            value={password}
+            onChangeText={setPassword}
+            placeholder="Tu contraseña"
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="current-password"
+            onSubmitEditing={() => void handleLogin()}
+          />
+          <LinkText label="¿Olvidaste tu contraseña?" onPress={handleForgotPassword} align="flex-start" />
+        </View>
+        <Notice text={errorMsg} tone="error" />
+        <Notice text={successMsg} tone="success" />
+        <ActionButton label={isLoading ? 'Ingresando...' : 'Ingresar'} loading={isLoading} onPress={() => void handleLogin()} />
+        <GoogleButton onPress={() => void handleGoogleLogin()} disabled={isLoading} />
+        <LegalLinks intro="Al continuar con Google confirmás que sos mayor de 18 años y aceptás los términos y la política de privacidad." />
+        <View style={styles.links}>
+          <LinkText lead="¿No tenés cuenta?" label="Registrate" onPress={navigateToSignUp} />
+          <LinkText label="Seguir como invitado" onPress={() => router.replace('/client/home')} />
+        </View>
+      </AuthShell>
+    </>
   );
 };
 
 const styles = StyleSheet.create({
-  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', alignSelf: 'stretch' },
-  container: { flex: 1, backgroundColor: '#F3EFE9' },
-  gradient: { flex: 1 },
-  keyboardView: { flex: 1 },
-  scrollContent: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 48, paddingBottom: 28 },
-  brandSection: { alignItems: 'center', marginBottom: 18 },
-  brandLogoWrap: {
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#FF7A00',
-  },
-  brandLogo: { width: 210, height: 86 },
-  formContainer: { alignItems: 'center', width: '100%' },
-  formCard: {
-    width: '100%',
-    backgroundColor: '#F7F7F8',
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#D1D5DB',
-    padding: 18,
-    marginBottom: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  formTitle: { fontSize: 35, fontWeight: '700', color: '#111827', marginBottom: 14 },
-  label: { fontSize: 14, fontWeight: '500', color: '#111827', marginBottom: 8 },
-  input: {
-    width: '100%',
-    height: 52,
-    backgroundColor: '#EBEDF0',
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    fontSize: 16,
-    color: '#2A2A2A',
-    marginBottom: 14,
-  },
-  passwordContainer: {
-    width: '100%',
-    height: 52,
-    backgroundColor: '#EBEDF0',
-    borderRadius: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    marginBottom: 14,
-  },
-  passwordInput: { flex: 1, fontSize: 16, color: '#2A2A2A' },
-  eyeButton: { padding: 6 },
-  forgotLinkBtn: { alignSelf: 'flex-start', marginBottom: 14 },
-  forgotLinkText: { fontSize: 14, color: '#FF5A00', fontWeight: '500' },
-  primaryButton: {
-    width: '100%',
-    minHeight: 50,
-    backgroundColor: '#FF6B00',
-    borderRadius: 8,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  primaryButtonText: { fontSize: 20, fontWeight: '700', color: '#FFFFFF' },
-  signupRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
-  signupText: { fontSize: 14, color: '#374151' },
-  signupLinkText: { fontSize: 14, color: '#FF5A00', fontWeight: '500' },
-  dividerRow: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 16,
-  },
-  dividerLine: { flex: 1, height: 1, backgroundColor: '#D1D5DB' },
-  dividerText: { marginHorizontal: 12, color: '#6B7280', fontSize: 15 },
-  socialRow: { width: '100%', flexDirection: 'row', gap: 10, marginBottom: 18 },
-  socialButton: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#D1D5DB',
-    backgroundColor: '#F7F7F8',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  socialButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#111827',
-  },
-  disabledButton: { opacity: 0.6 },
-  errorBanner: {
-    width: '100%', backgroundColor: 'rgba(220,38,38,0.9)', borderRadius: 12,
-    paddingVertical: 12, paddingHorizontal: 16, marginBottom: 16,
-  },
-  successBanner: {
-    width: '100%', backgroundColor: 'rgba(22,163,74,0.9)', borderRadius: 12,
-    paddingVertical: 12, paddingHorizontal: 16, marginBottom: 16,
-  },
-  bannerText: { color: '#FFFFFF', fontSize: 14, fontWeight: '600', textAlign: 'center' },
-  // Location modal
-  locationOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20 },
-  locationContent: {
-    alignItems: 'center',
-    width: '100%',
-    maxWidth: 420,
-    backgroundColor: '#F7F7F8',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#D1D5DB',
-    padding: 22,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  locationIconCircle: {
-    width: 90, height: 90, borderRadius: 45,
-    backgroundColor: 'rgba(255,122,34,0.2)',
-    justifyContent: 'center', alignItems: 'center', marginBottom: 18,
-  },
-  locationTitle: { fontSize: 28, fontWeight: '700', color: '#111827', marginBottom: 10, textAlign: 'center' },
-  locationDisclosureScroll: { maxHeight: 140, marginBottom: 8, width: '100%', maxWidth: 360 },
-  locationSubtitle: {
-    fontSize: 15, color: '#374151', textAlign: 'center',
-    lineHeight: 22, marginBottom: 8, maxWidth: 360,
-  },
-  locationPrivacyLink: {
-    fontSize: 14, color: '#FF6B00', fontWeight: '600', textDecorationLine: 'underline', textAlign: 'center', marginBottom: 12,
-  },
-  locationStatus: { fontSize: 15, color: '#FF6B00', fontWeight: '600', marginBottom: 16, textAlign: 'center' },
-  locationAllowBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 10,
-    backgroundColor: '#FF6B00',
-    minHeight: 50,
-    paddingVertical: 12, paddingHorizontal: 24, borderRadius: 8,
-    marginBottom: 20, width: '100%', justifyContent: 'center',
-    shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.08, shadowRadius: 6, elevation: 3,
-  },
-  locationAllowText: { fontSize: 16, fontWeight: '700', color: '#FFFFFF' },
-  locationSkipText: { fontSize: 15, color: '#6B7280', fontWeight: '500' },
-  locationNote: {
-    fontSize: 12,
-    color: '#6B7280',
-    textAlign: 'center',
-    marginTop: 2,
-    maxWidth: 320,
-  },
+  links: { borderTopWidth: 1, borderTopColor: C.line, paddingTop: 10 },
 });
 
 export default ClientLoginScreen;

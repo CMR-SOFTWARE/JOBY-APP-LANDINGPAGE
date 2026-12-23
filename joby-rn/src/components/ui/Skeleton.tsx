@@ -31,10 +31,10 @@ export function SkeletonRows({ count = 6 }: { count?: number }) {
 }
 
 const styles = StyleSheet.create({
-  block: { backgroundColor: '#E5E7EB', borderRadius: 8 },
-  rows: { padding: 16 },
-  row: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 20, padding: 16, marginBottom: 12 },
-  circle: { width: 56, height: 56, borderRadius: 28, marginRight: 14 },
+  block: { backgroundColor: '#ECE7E3', borderRadius: 8 },
+  rows: { paddingVertical: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 20, padding: 14, marginBottom: 10 },
+  circle: { width: 60, height: 60, borderRadius: 20, marginRight: 14 },
   lines: { flex: 1, gap: 10 },
   lineLong: { height: 14, width: '70%' },
   lineShort: { height: 12, width: '45%' },

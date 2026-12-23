@@ -1,15 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-  StatusBar,
-  ActivityIndicator,
-  Linking,
-  Alert,
-} from 'react-native';
+import { Alert, Linking, StatusBar, StyleSheet, Text, View } from 'react-native';
+import Animated, { interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Photo } from '../components/ui/Photo';
@@ -27,14 +19,29 @@ import { AreaService } from '../services/areaService';
 import { PointsService } from '../services/pointsService';
 import { WorkerAvailabilityService } from '../services/workerAvailabilityService';
 import { NotificationService } from '../services/notificationService';
-import { COLORS } from '../utils/constants';
-import { BackButton } from '../components/ui/BackButton';
+import { ActionButton } from '../components/ui/ActionButton';
+import { LiveDot } from '../components/ui/LiveDot';
+import { Rating } from '../components/ui/Rating';
+import { ScreenHeader } from '../components/ui/ScreenHeader';
+import { Skeleton } from '../components/ui/Skeleton';
+import { C, FONT, GRADIENT, GRADIENT_DIRECTION, RADIUS, SHADOW } from '../constants/design';
+import { tidyName } from '../utils/personName';
 import { RegisterPrompt } from '../components/RegisterPrompt';
 import { AGE_GATE_ROUTE, isAdultConfirmed } from '../auth/clientProfile';
 import { returnToWorker } from '../auth/returnTo';
 import { refreshAuthUser } from '../auth/session';
 
+/** Rubros visibles antes de tocar "Ver los N rubros". */
+const TAGS_SHOWN = 6;
+
 const ProfileWorkerScreen: React.FC = () => {
+  const insets = useSafeAreaInsets();
+  // Al bajar, el nombre pasa al encabezado para no perder de quién es el perfil.
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => scrollY.set(e.contentOffset.y));
+  const headerBackground = useAnimatedStyle(() => ({ opacity: interpolate(scrollY.get(), [40, 90], [0, 1], 'clamp') }));
+  const generic = useAnimatedStyle(() => ({ opacity: interpolate(scrollY.get(), [150, 190], [1, 0], 'clamp') }));
+  const personal = useAnimatedStyle(() => ({ opacity: interpolate(scrollY.get(), [180, 220], [0, 1], 'clamp') }));
   const router = useRouter();
   const params = useLocalSearchParams<{ workerId: string }>();
   const [worker, setWorker] = useState<WorkerModel | null>(null);
@@ -49,7 +56,6 @@ const ProfileWorkerScreen: React.FC = () => {
   const [askRegister, setAskRegister] = useState(false);
 
   // Expandable sections
-  const [showDescription, setShowDescription] = useState(false);
   const [showAreas, setShowAreas] = useState(false);
 
   useEffect(() => {
@@ -126,221 +132,218 @@ const ProfileWorkerScreen: React.FC = () => {
     }
   };
 
-  if (isLoading) {
+  if (isLoading || !worker) {
     return (
-      <View style={s.loadingContainer}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={s.loadingText}>Cargando perfil...</Text>
+      <View style={s.container}>
+        <StatusBar barStyle="light-content" backgroundColor={GRADIENT.header[0]} />
+        <ScreenHeader title="Perfil" fallback="/client/home" style={s.header} />
+        {isLoading ? (
+          <View style={[s.column, s.overlap]} accessibilityLabel="Cargando perfil">
+            <Skeleton style={s.skeletonCard} />
+            <Skeleton style={s.skeletonRow} />
+            <Skeleton style={s.skeletonRow} />
+          </View>
+        ) : (
+          <View style={s.missing}>
+            <Text style={s.missingText}>
+              {loadFailed ? 'No pudimos cargar el perfil. Revisá tu conexión.' : 'No encontramos a este trabajador.'}
+            </Text>
+            {loadFailed ? <ActionButton label="Reintentar" icon="refresh" onPress={() => void loadWorkerData()} /> : null}
+            <ActionButton label="Volver" variant="secondary" onPress={handleBack} />
+          </View>
+        )}
       </View>
     );
   }
 
-  if (!worker) {
-    return (
-      <View style={s.loadingContainer}>
-        <Text style={s.errorText}>
-          {loadFailed ? 'No pudimos cargar el perfil. Revisá tu conexión.' : 'Trabajador no encontrado'}
-        </Text>
-        {loadFailed ? (
-          <PressableScale style={[s.backButtonAlt, { marginBottom: 12 }]} onPress={() => void loadWorkerData()}>
-            <Text style={s.backButtonAltText}>Reintentar</Text>
-          </PressableScale>
-        ) : null}
-        <TouchableOpacity style={s.backButtonAlt} onPress={handleBack}>
-          <Text style={s.backButtonAltText}>Volver</Text>
-        </TouchableOpacity>
-      </View>
-    );
-  }
-
+  const name = tidyName(worker.name);
   const profilePhoto = displayImageUrl(worker.imageUrl, 600);
-  const statusColor = WorkerAvailabilityService.getStatusColor(worker.availabilityStatus);
+  const isOnline = worker.availabilityStatus === 'online';
   const statusDesc = WorkerAvailabilityService.getStatusDescription(worker.availabilityStatus);
 
   return (
     <View style={s.container}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
+      <StatusBar barStyle="light-content" backgroundColor={GRADIENT.header[0]} />
 
-      <View style={s.header}>
-        <BackButton fallback="/client/home" />
-        <Text style={s.headerTitle}>Perfil</Text>
-        <View style={s.placeholder} />
-      </View>
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 116 + insets.bottom }}
+      >
+        <LinearGradient colors={GRADIENT.header} {...GRADIENT_DIRECTION} style={[s.backdrop, { height: insets.top + 164 }]} />
 
-      <ScrollView style={s.content} showsVerticalScrollIndicator={false}>
-        {/* Profile Header */}
-        <View style={s.profileHeader}>
-          {profilePhoto && !photoFailed ? (
-            <Photo source={profilePhoto} style={s.profileImage} onError={() => setPhotoFailed(true)} />
-          ) : (
-            <View style={s.profileImagePlaceholder}>
-              <Text style={s.profileInitial}>{worker.name?.charAt(0).toUpperCase() || '?'}</Text>
-            </View>
-          )}
-          <Text style={s.workerName}>{worker.name}</Text>
-          <Text style={s.workerCategory}>{worker.category}</Text>
-          {worker.profession ? <Text style={s.workerProfession}>{worker.profession}</Text> : null}
-          <View style={s.ratingRow}>
-            <Text style={s.ratingText}><Icon name="star" size={18} color="#F59E0B" /> {worker.rating.toFixed(1)}</Text>
-            <View style={[s.statusBadge, { backgroundColor: statusColor + '30' }]}>
-              <View style={[s.statusDot, { backgroundColor: statusColor }]} />
-              <Text style={[s.statusTextLabel, { color: statusColor }]}>{statusDesc}</Text>
-            </View>
-          </View>
-        </View>
-
-        {points?.totalPoints ? (
-        <View style={s.pointsCard}>
-          <View style={s.pointsRow}>
-            <View style={s.pointsCol}>
-              <Text style={s.pointsLabel}>Puntos</Text>
-              <Text style={s.pointsNumber}>{points.totalPoints}</Text>
-            </View>
-            <View style={s.pointsDivider} />
-            <View style={s.pointsCol}>
-              <Text style={s.pointsLabel}>Racha</Text>
-              <Text style={s.pointsNumber}>{points.currentStreak} días</Text>
-            </View>
-            <View style={s.pointsDivider} />
-            <View style={s.pointsCol}>
-              <Text style={s.pointsLabel}>Mejor Racha</Text>
-              <Text style={s.pointsNumber}>{points.longestStreak} días</Text>
-            </View>
-          </View>
-        </View>
-        ) : null}
-
-        {/* Expandable: Description */}
-        {worker.description ? (
-          <TouchableOpacity style={s.expandSection} onPress={() => setShowDescription(!showDescription)}>
-            <View style={s.expandHeader}>
-              <Icon name="text-box-outline" size={20} color="#C2410C" style={s.expandIcon} />
-              <Text style={s.expandTitle}>Descripción</Text>
-              <Chevron open={showDescription} />
-            </View>
-            {showDescription && (
-              <Entrance>
-                <Text style={s.expandContent}>{worker.description}</Text>
-              </Entrance>
+        <View style={[s.column, { marginTop: -84 }]}>
+          <Entrance style={s.hero}>
+            {profilePhoto && !photoFailed ? (
+              <Photo source={profilePhoto} style={s.photo} onError={() => setPhotoFailed(true)} />
+            ) : (
+              <View style={[s.photo, s.photoEmpty]}>
+                <Text style={s.initial}>{name.charAt(0) || '?'}</Text>
+              </View>
             )}
-          </TouchableOpacity>
-        ) : null}
-
-        {/* Expandable: Location */}
-        {(worker.city || worker.province) && (
-          <View style={s.expandSection}>
-            <View style={s.expandHeader}>
-              <Icon name="map-marker-outline" size={20} color="#C2410C" style={s.expandIcon} />
-              <Text style={s.expandTitle}>Ubicación</Text>
+            <Text style={s.name} accessibilityRole="header" aria-level={1}>{name}</Text>
+            <Text style={s.kind}>{[worker.category, worker.profession].filter(Boolean).join(' · ')}</Text>
+            <View style={s.heroMeta}>
+              <Rating value={worker.rating} size={16} empty="Sin opiniones" />
+              <View style={s.status}>
+                <LiveDot color={isOnline ? '#10B981' : C.faint} live={isOnline} />
+                <Text style={[s.statusText, isOnline && { color: C.success }]}>{statusDesc}</Text>
+              </View>
             </View>
-            <Text style={s.expandContent}>
-              {[worker.city, worker.province, worker.country].filter(Boolean).join(', ')}
-            </Text>
-          </View>
-        )}
+          </Entrance>
 
-        {/* Expandable: Areas */}
-        {areas.length > 0 && (
-          <TouchableOpacity style={s.expandSection} onPress={() => setShowAreas(!showAreas)}>
-            <View style={s.expandHeader}>
-              <Icon name="hammer-wrench" size={20} color="#C2410C" style={s.expandIcon} />
-              <Text style={s.expandTitle}>Rubros ({areas.length})</Text>
-              <Chevron open={showAreas} />
+          {points?.totalPoints ? (
+            <View style={[s.section, s.points]}>
+              {([['Puntos', `${points.totalPoints}`], ['Racha', `${points.currentStreak} días`], ['Mejor racha', `${points.longestStreak} días`]] as const).map(
+                ([label, value]) => (
+                  <View key={label} style={s.point}>
+                    <Text style={s.pointValue}>{value}</Text>
+                    <Text style={s.pointLabel}>{label}</Text>
+                  </View>
+                )
+              )}
             </View>
-            {showAreas && (
-              <Entrance style={s.tagsContainer}>
-                {areas.map((area) => (
+          ) : null}
+
+          {worker.description ? (
+            <Entrance index={1} style={s.section}>
+              <Text style={s.sectionTitle} accessibilityRole="header" aria-level={2}>Descripción</Text>
+              <Text style={s.body}>{worker.description}</Text>
+            </Entrance>
+          ) : null}
+
+          {worker.city || worker.province ? (
+            <Entrance index={2} style={s.section}>
+              <Text style={s.sectionTitle} accessibilityRole="header" aria-level={2}>Ubicación</Text>
+              <View style={s.line}>
+                <Icon name="map-marker-outline" size={20} color={C.action} />
+                <Text style={s.body}>{[worker.city, worker.province, worker.country].filter(Boolean).join(', ')}</Text>
+              </View>
+            </Entrance>
+          ) : null}
+
+          {areas.length > 0 ? (
+            <Entrance index={3} style={s.section}>
+              <Text style={s.sectionTitle} accessibilityRole="header" aria-level={2}>Rubros</Text>
+              <View style={s.tags}>
+                {(showAreas ? areas : areas.slice(0, TAGS_SHOWN)).map((area) => (
                   <View key={area.id} style={s.tag}>
-                    <Text style={s.tagText}><Icon name={areaIconName(area.name)} size={15} color="#C2410C" /> {area.name}</Text>
+                    <Icon name={areaIconName(area.name)} size={17} color={C.action} />
+                    <Text style={s.tagText}>{area.name}</Text>
                   </View>
                 ))}
-              </Entrance>
-            )}
-          </TouchableOpacity>
-        )}
-
-        <View style={s.expandSection}>
-          <View style={s.expandHeader}>
-            <Icon name="card-account-phone-outline" size={20} color="#C2410C" style={s.expandIcon} />
-            <Text style={s.expandTitle}>Datos de contacto</Text>
-          </View>
-          {contact ? (
-            <Entrance style={{ marginTop: 8 }}>
-              {contact.phone ? (
-                <View style={s.contactItem}>
-                  <Icon name="phone-outline" size={18} color="#6B7280" />
-                  <Text style={s.contactItemText}>{contact.phone}</Text>
-                </View>
-              ) : null}
-              {contact.email ? (
-                <View style={s.contactItem}>
-                  <Icon name="email-outline" size={18} color="#6B7280" />
-                  <Text style={s.contactItemText}>{contact.email}</Text>
-                </View>
-              ) : null}
-              {!contact.phone && !contact.email ? (
-                <Text style={s.expandContent}>Este trabajador no cargó datos de contacto.</Text>
+              </View>
+              {areas.length > TAGS_SHOWN ? (
+                <PressableScale style={s.more} onPress={() => setShowAreas((v) => !v)} aria-expanded={showAreas}>
+                  <Text style={s.moreText}>{showAreas ? 'Ver menos' : `Ver los ${areas.length} rubros`}</Text>
+                  <Chevron open={showAreas} color={C.action} />
+                </PressableScale>
               ) : null}
             </Entrance>
-          ) : (
-            <Text style={s.expandContent} accessibilityLiveRegion="polite">
-              {contactError ?? (contactBusy ? 'Cargando...' : 'Registrate gratis para ver el teléfono y el correo.')}
-            </Text>
-          )}
-        </View>
+          ) : null}
 
-        {contact ? (
-          <View style={s.contactBtns}>
-            {contact.phone ? (
-              <>
-                <TouchableOpacity
-                  style={s.contactBtn}
-                  onPress={() => void open(() => NotificationService.callPhone(contact.phone!), 'No se pudo abrir la llamada en este dispositivo.')}
-                >
-                  <Icon name="phone-outline" size={20} color="#1F2937" />
-                  <Text style={s.contactBtnLabel}>Llamar</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[s.contactBtn, s.whatsappBtn]}
-                  onPress={() => void open(() => NotificationService.openWhatsApp(contact.phone!), 'No se pudo abrir WhatsApp.')}
-                >
-                  <Icon name="whatsapp" size={20} color="#FFFFFF" />
-                  <Text style={s.contactBtnLabelWhite}>WhatsApp</Text>
-                </TouchableOpacity>
-              </>
-            ) : null}
-            {contact.email ? (
-              <TouchableOpacity
-                style={s.contactBtn}
-                onPress={() => void open(() => Linking.openURL(`mailto:${contact.email}`), 'No se pudo abrir el correo.')}
-              >
-                <Icon name="email-outline" size={20} color="#1F2937" />
-                <Text style={s.contactBtnLabel}>Email</Text>
-              </TouchableOpacity>
-            ) : null}
-          </View>
-        ) : (
-          <PressableScale style={s.mainContactBtn} disabled={contactBusy} onPress={() => void handleShowContact()}>
-            <Text style={s.mainContactBtnText}>{contactError ? 'Reintentar' : contactBusy ? 'Cargando...' : 'Contactar'}</Text>
+          <Entrance index={4} style={s.section}>
+            <Text style={s.sectionTitle} accessibilityRole="header" aria-level={2}>Datos de contacto</Text>
+            {contact ? (
+              <Entrance style={s.contactList}>
+                {contact.phone ? (
+                  <View style={s.line}>
+                    <Icon name="phone-outline" size={20} color={C.action} />
+                    <Text style={s.body} selectable>{contact.phone}</Text>
+                  </View>
+                ) : null}
+                {contact.email ? (
+                  <View style={s.line}>
+                    <Icon name="email-outline" size={20} color={C.action} />
+                    <Text style={s.body} selectable>{contact.email}</Text>
+                  </View>
+                ) : null}
+                {!contact.phone && !contact.email ? <Text style={s.body}>Este trabajador no cargó datos de contacto.</Text> : null}
+              </Entrance>
+            ) : (
+              <View style={s.line}>
+                <Icon name={contactError ? 'alert-circle-outline' : 'lock-outline'} size={20} color={C.action} />
+                <Text style={s.body} accessibilityLiveRegion="polite">
+                  {contactError ?? (contactBusy ? 'Cargando...' : 'Registrate gratis para ver el teléfono y el correo.')}
+                </Text>
+              </View>
+            )}
+          </Entrance>
+
+          <PressableScale
+            style={s.report}
+            onPress={() => router.push({ pathname: '/seguridad', params: { workerId: worker.id, workerName: worker.name } })}
+          >
+            <Icon name="flag-outline" size={18} color={C.danger} />
+            <Text style={s.reportText}>Reportar este perfil</Text>
           </PressableScale>
-        )}
+        </View>
+      </Animated.ScrollView>
 
-        <PressableScale
-          style={s.reportBtn}
-          onPress={() =>
-            router.push({ pathname: '/seguridad', params: { workerId: worker.id, workerName: worker.name } })
+      <View style={s.fixedHeader}>
+        <ScreenHeader
+          fallback="/client/home"
+          backgroundStyle={headerBackground}
+          title={
+            <View style={s.titles}>
+              <Animated.Text style={[s.headerTitle, generic]}>Perfil</Animated.Text>
+              <Animated.Text style={[s.headerTitle, s.headerName, personal]} numberOfLines={1} aria-hidden>{name}</Animated.Text>
+            </View>
           }
-        >
-          <Text style={s.reportBtnText}>Reportar este perfil</Text>
-        </PressableScale>
+        />
+      </View>
 
-        <View style={{ height: 40 }} />
-      </ScrollView>
+      {contact && !contact.phone && !contact.email ? null : (
+        <View style={[s.actionBar, { paddingBottom: insets.bottom + 14 }]}>
+          <View style={s.actions}>
+            {contact ? (
+              <>
+                {contact.phone ? (
+                  <>
+                    <ActionButton
+                      label="WhatsApp"
+                      icon="whatsapp"
+                      variant="whatsapp"
+                      style={s.action}
+                      onPress={() => void open(() => NotificationService.openWhatsApp(contact.phone!), 'No se pudo abrir WhatsApp.')}
+                    />
+                    <ActionButton
+                      label="Llamar"
+                      icon="phone-outline"
+                      variant="secondary"
+                      style={s.action}
+                      onPress={() => void open(() => NotificationService.callPhone(contact.phone!), 'No se pudo abrir la llamada en este dispositivo.')}
+                    />
+                  </>
+                ) : null}
+                {contact.email ? (
+                  <ActionButton
+                    label={contact.phone ? 'Correo' : 'Enviar un correo'}
+                    icon="email-outline"
+                    variant="secondary"
+                    style={s.action}
+                    onPress={() => void open(() => Linking.openURL(`mailto:${contact.email}`), 'No se pudo abrir el correo.')}
+                  />
+                ) : null}
+              </>
+            ) : (
+              <ActionButton
+                label={contactError ? 'Reintentar' : contactBusy ? 'Cargando...' : 'Contactar'}
+                icon="message-text-outline"
+                loading={contactBusy}
+                style={s.action}
+                onPress={() => void handleShowContact()}
+              />
+            )}
+          </View>
+        </View>
+      )}
 
       <RegisterPrompt
         visible={askRegister}
         onClose={() => setAskRegister(false)}
-        text={`Es gratis. Después vas a poder ver el teléfono y el correo de ${worker.name}.`}
+        text={`Es gratis. Después vas a poder ver el teléfono y el correo de ${name}.`}
         workerId={worker.id}
       />
     </View>
@@ -348,98 +351,54 @@ const ProfileWorkerScreen: React.FC = () => {
 };
 
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8F9FA' },
-  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F8F9FA' },
-  loadingText: { marginTop: 12, fontSize: 16, color: '#6B7280' },
-  errorText: { fontSize: 16, color: '#EF4444', marginBottom: 16 },
-  backButtonAlt: { backgroundColor: COLORS.primary, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 24 },
-  backButtonAltText: { color: '#FFFFFF', fontWeight: '600' },
-  header: {
-    backgroundColor: COLORS.primary, flexDirection: 'row', alignItems: 'center',
-    justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 50, paddingBottom: 16,
+  container: { flex: 1, backgroundColor: C.background },
+  header: { paddingBottom: 96 },
+  fixedHeader: { position: 'absolute', top: 0, left: 0, right: 0 },
+  backdrop: { borderBottomLeftRadius: 36, borderBottomRightRadius: 36 },
+  column: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: 16, gap: 12 },
+  overlap: { marginTop: -72 },
+  skeletonCard: { height: 260, borderRadius: RADIUS.sheet },
+  skeletonRow: { height: 92, borderRadius: RADIUS.card },
+  missing: { padding: 32, gap: 12, width: '100%', maxWidth: 420, alignSelf: 'center' },
+  missingText: { fontSize: 17, lineHeight: 24, color: C.text, textAlign: 'center', marginBottom: 8 },
+  titles: { alignSelf: 'stretch', height: 28, justifyContent: 'center' },
+  headerTitle: { fontSize: 20, lineHeight: 26, fontFamily: FONT.bold, color: '#FFFFFF', textAlign: 'center' },
+  headerName: { position: 'absolute', left: 0, right: 0 },
+
+  hero: { alignItems: 'center', padding: 24, borderRadius: RADIUS.sheet, backgroundColor: C.surface, ...SHADOW.floating },
+  photo: { width: 116, height: 116, borderRadius: 36, marginBottom: 16 },
+  photoEmpty: { backgroundColor: C.tintStrong, alignItems: 'center', justifyContent: 'center' },
+  initial: { fontSize: 48, fontFamily: FONT.extraBold, color: C.action },
+  name: { fontSize: 24, lineHeight: 30, fontFamily: FONT.extraBold, color: C.ink, textAlign: 'center' },
+  kind: { marginTop: 4, fontSize: 16, lineHeight: 22, color: C.muted, textAlign: 'center' },
+  heroMeta: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 16, marginTop: 14 },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  statusDot: { width: 9, height: 9, borderRadius: 5 },
+  statusText: { fontSize: 14, fontWeight: '700', color: C.muted },
+
+  section: { padding: 18, gap: 10, borderRadius: RADIUS.card, backgroundColor: C.surface, ...SHADOW.card },
+  sectionTitle: { fontSize: 17, lineHeight: 22, fontFamily: FONT.bold, color: C.ink },
+  body: { flexShrink: 1, fontSize: 16, lineHeight: 24, color: C.text },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  points: { flexDirection: 'row' },
+  point: { flex: 1, alignItems: 'center', gap: 2 },
+  pointValue: { fontSize: 18, fontFamily: FONT.bold, color: C.ink },
+  pointLabel: { fontSize: 13, color: C.muted },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tag: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 14, backgroundColor: C.tint },
+  tagText: { fontSize: 14, fontWeight: '600', color: '#8F300B' },
+  more: { minHeight: 44, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6 },
+  moreText: { fontSize: 15, fontWeight: '700', color: C.action },
+  contactList: { gap: 10 },
+  report: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  reportText: { fontSize: 15, fontWeight: '600', color: C.danger },
+
+  actionBar: {
+    position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 14, paddingHorizontal: 16,
+    borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: C.surface, ...SHADOW.floating,
   },
-  headerTitle: { fontSize: 20, fontWeight: 'bold', color: '#FFFFFF' },
-  placeholder: { width: 44 },
-  content: { flex: 1 },
-
-  // Profile Header
-  profileHeader: { alignItems: 'center', paddingVertical: 24, paddingHorizontal: 20, backgroundColor: 'rgba(255,255,255,0.9)', marginBottom: 8, borderBottomLeftRadius: 24, borderBottomRightRadius: 24, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.05, shadowRadius: 12, elevation: 2 },
-  profileImage: { width: 100, height: 100, borderRadius: 50, marginBottom: 16 },
-  profileImagePlaceholder: {
-    width: 100, height: 100, borderRadius: 50, backgroundColor: 'rgba(255,122,34,0.12)',
-    justifyContent: 'center', alignItems: 'center', marginBottom: 16,
-  },
-  profileInitial: { fontSize: 40, fontWeight: 'bold', color: '#FF7A22' },
-  workerName: { fontSize: 24, fontWeight: 'bold', color: '#1F2937', marginBottom: 4 },
-  workerCategory: { fontSize: 16, color: '#FF7A22', fontWeight: '500', marginBottom: 2 },
-  workerProfession: { fontSize: 14, color: '#6B7280', marginBottom: 8 },
-  ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8 },
-  ratingText: { fontSize: 16, fontWeight: '600', color: '#1F2937' },
-  statusBadge: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 24, gap: 6 },
-  statusDot: { width: 8, height: 8, borderRadius: 4 },
-  statusTextLabel: { fontSize: 13, fontWeight: '500' },
-
-  // Points card
-  pointsCard: {
-    marginHorizontal: 16,
-    borderRadius: 24,
-    padding: 20,
-    marginBottom: 12,
-    backgroundColor: 'rgba(255,255,255,0.88)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.55)',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 12,
-    elevation: 2,
-  },
-  pointsRow: { flexDirection: 'row', alignItems: 'center' },
-  pointsCol: { flex: 1, alignItems: 'center' },
-  pointsLabel: { fontSize: 12, color: '#6B7280', marginBottom: 4 },
-  pointsNumber: { fontSize: 18, fontWeight: 'bold', color: '#1F2937' },
-  pointsDivider: { width: 1, height: 40, backgroundColor: '#E5E7EB' },
-
-  // Expandable sections
-  expandSection: {
-    backgroundColor: '#FFFFFF', marginHorizontal: 16, borderRadius: 24, padding: 16, marginBottom: 10,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.05, shadowRadius: 12, elevation: 2,
-  },
-  expandHeader: { flexDirection: 'row', alignItems: 'center' },
-  expandIcon: { marginRight: 10 },
-  expandTitle: { flex: 1, fontSize: 16, fontWeight: '700', color: '#1F2937' },
-  expandContent: { marginTop: 10, fontSize: 15, color: '#4B5563', lineHeight: 22 },
-
-  // Tags
-  tagsContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
-  tag: { backgroundColor: 'rgba(255,122,34,0.1)', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 24 },
-  tagText: { fontSize: 14, color: '#C2410C', fontWeight: '500' },
-
-  // Contact info
-  contactItem: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
-  contactItemText: { fontSize: 15, color: '#4B5563' },
-
-  // Contact action buttons
-  contactBtns: { flexDirection: 'row', paddingHorizontal: 16, paddingTop: 8, gap: 10 },
-  contactBtn: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#FFFFFF', paddingVertical: 14, borderRadius: 24,
-    borderWidth: 1, borderColor: '#E5E7EB', gap: 8,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.05, shadowRadius: 12, elevation: 2,
-  },
-  whatsappBtn: { backgroundColor: '#25D366', borderColor: '#25D366', shadowColor: '#000' },
-  contactBtnLabel: { fontSize: 14, fontWeight: '600', color: '#1F2937' },
-  contactBtnLabelWhite: { fontSize: 14, fontWeight: '600', color: '#FFFFFF' },
-
-  // Main contact button
-  mainContactBtn: {
-    backgroundColor: COLORS.primary, marginHorizontal: 16, marginTop: 16, paddingVertical: 16,
-    borderRadius: 24, alignItems: 'center',
-    shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.05, shadowRadius: 12, elevation: 2,
-  },
-  reportBtn: { minHeight: 48, marginTop: 8, alignItems: 'center', justifyContent: 'center' },
-  reportBtnText: { fontSize: 14, fontWeight: '600', color: '#B91C1C', textDecorationLine: 'underline' },
-  mainContactBtnText: { fontSize: 17, fontWeight: '700', color: '#FFFFFF' },
+  actions: { width: '100%', maxWidth: 608, alignSelf: 'center', flexDirection: 'row', gap: 10 },
+  action: { flex: 1, paddingHorizontal: 8 },
 });
 
 export default ProfileWorkerScreen;

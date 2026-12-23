@@ -12,6 +12,7 @@ import { SAFETY_EMAIL } from '../../constants/childSafety';
 import { deleteAccount } from '../../services/safetyService';
 import { ageOn, birthDateError, formatBirthDate, MIN_AGE, parseBirthDate } from '../../utils/age';
 import { BackButton } from '../../components/ui/BackButton';
+import { FONT } from '../../constants/design';
 
 /** Pide la edad en el primer ingreso con Google y a las cuentas creadas antes de este control. */
 export default function AgeGateScreen() {
@@ -159,12 +160,12 @@ export default function AgeGateScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F3EFE9' },
   content: { flexGrow: 1, paddingHorizontal: 24, gap: 12, width: '100%', maxWidth: 480, alignSelf: 'center' },
-  title: { fontSize: 26, fontWeight: '700', color: '#111827' },
+  title: { fontSize: 26, lineHeight: 32, fontFamily: FONT.extraBold, color: '#1C1410' },
   text: { fontSize: 16, lineHeight: 23, color: '#4B5563' },
   label: { fontSize: 14, fontWeight: '500', color: '#111827', marginTop: 12 },
-  input: { height: 52, borderRadius: 8, paddingHorizontal: 16, fontSize: 16, color: '#1F2937', backgroundColor: '#FFFFFF' },
+  input: { height: 54, borderRadius: 16, paddingHorizontal: 16, fontSize: 16, color: '#1F2937', backgroundColor: '#FFFFFF' },
   error: { fontSize: 15, lineHeight: 21, color: '#B91C1C' },
-  primary: { minHeight: 52, borderRadius: 12, backgroundColor: '#C2410C', alignItems: 'center', justifyContent: 'center' },
+  primary: { minHeight: 54, borderRadius: 16, backgroundColor: '#C2410C', alignItems: 'center', justifyContent: 'center' },
   primaryText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
   disabled: { opacity: 0.6 },
   secondary: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },

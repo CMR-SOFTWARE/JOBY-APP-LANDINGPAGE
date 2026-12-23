@@ -18,7 +18,10 @@ import { WorkerModel } from '../models/WorkerModel';
 import { COLORS } from '../utils/constants';
 import { Icon } from '../components/ui/Icon';
 import { areaIconName } from '../utils/areaIcon';
-import { BackButton } from '../components/ui/BackButton';
+import { ActionButton } from '../components/ui/ActionButton';
+import { PressableScale } from '../components/ui/PressableScale';
+import { FONT } from '../constants/design';
+import { ScreenHeader } from '../components/ui/ScreenHeader';
 
 const WorkerCategoriesScreen: React.FC = () => {
   const router = useRouter();
@@ -65,7 +68,7 @@ const WorkerCategoriesScreen: React.FC = () => {
       return;
     }
     if (selectedIds.length === 0) {
-      Alert.alert('Error', 'Selecciona al menos un rubro');
+      Alert.alert('Error', 'Elegí al menos un rubro');
       return;
     }
 
@@ -93,15 +96,17 @@ const WorkerCategoriesScreen: React.FC = () => {
 
   return (
     <View style={st.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F6F7F9" />
+      <StatusBar barStyle="dark-content" backgroundColor="#F8F6F4" />
 
-      <View style={st.header}>
-        <BackButton tone="light" fallback="/worker/home" />
-        <Text style={st.headerTitle}>Mis Rubros</Text>
-        <TouchableOpacity onPress={handleSave} disabled={isSaving} style={st.saveBtn}>
-          <Text style={st.saveBtnText}>{isSaving ? '...' : 'Guardar'}</Text>
-        </TouchableOpacity>
-      </View>
+      <ScreenHeader
+        title="Mis rubros"
+        fallback="/worker/home"
+        right={
+          <PressableScale onPress={handleSave} disabled={isSaving} style={st.saveBtn}>
+            <Text style={st.saveBtnText}>{isSaving ? '...' : 'Guardar'}</Text>
+          </PressableScale>
+        }
+      />
 
       <View style={st.content}>
         <View style={st.infoCard}>
@@ -109,12 +114,12 @@ const WorkerCategoriesScreen: React.FC = () => {
             {worker?.name || getWorkerAuthUser()?.email?.split('@')[0] || 'Trabajador'}
           </Text>
           <Text style={st.infoDesc}>
-            Selecciona los rubros en los que ofreces tus servicios. ({selectedIds.length} seleccionados)
+            Elegí los rubros en los que ofrecés tus servicios. ({selectedIds.length} seleccionados)
           </Text>
         </View>
 
         <View style={st.listCard}>
-          <Text style={st.sectionTitle}>Rubros Disponibles</Text>
+          <Text style={st.sectionTitle}>Rubros disponibles</Text>
           <FlatList
             data={areas}
             keyExtractor={(item) => item.id}
@@ -131,9 +136,7 @@ const WorkerCategoriesScreen: React.FC = () => {
                     <Text style={[st.areaName, selected && st.areaNameSelected]}>{item.name}</Text>
                   </View>
                   <View style={[st.checkCircle, selected && st.checkCircleSelected]}>
-                    <Text style={[st.checkText, selected && st.checkTextSelected]}>
-                      {selected ? '✓' : '+'}
-                    </Text>
+                    <Icon name={selected ? 'check' : 'plus'} size={18} color={selected ? '#FFFFFF' : '#6B625C'} />
                   </View>
                 </TouchableOpacity>
               );
@@ -143,63 +146,47 @@ const WorkerCategoriesScreen: React.FC = () => {
       </View>
 
       {/* Bottom save button */}
-      <TouchableOpacity
-        style={[st.bottomSaveBtn, isSaving && { opacity: 0.6 }]}
-        onPress={handleSave}
-        disabled={isSaving}
-      >
-        <Text style={st.bottomSaveBtnText}>{isSaving ? 'Guardando...' : 'Guardar Rubros'}</Text>
-      </TouchableOpacity>
+      <View style={st.footer}>
+        <ActionButton label={isSaving ? 'Guardando...' : 'Guardar rubros'} loading={isSaving} onPress={handleSave} style={st.bottomSaveBtn} />
+      </View>
     </View>
   );
 };
 
 const st = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F6F7F9' },
-  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F6F7F9' },
+  container: { flex: 1, backgroundColor: '#F8F6F4' },
+  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F8F6F4' },
   loadingText: { marginTop: 12, fontSize: 16, color: '#6B7280' },
-  header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 20, paddingTop: 50, paddingBottom: 16, backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1, borderBottomColor: '#E5E7EB',
-  },
-  headerTitle: { fontSize: 20, fontWeight: '700', color: '#111827' },
-  saveBtn: { paddingHorizontal: 14, paddingVertical: 8, backgroundColor: '#FFF0E6', borderRadius: 14, borderWidth: 1, borderColor: '#FFD5B8' },
-  saveBtnText: { color: COLORS.primary, fontWeight: '700', fontSize: 14 },
-  content: { flex: 1, paddingHorizontal: 20, paddingTop: 12 },
+  saveBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 22, backgroundColor: 'rgba(28,20,16,0.22)' },
+  saveBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  content: { flex: 1, paddingHorizontal: 20, paddingTop: 12, width: '100%', maxWidth: 760, alignSelf: 'center' },
+  footer: { width: '100%', maxWidth: 760, alignSelf: 'center' },
   infoCard: {
     backgroundColor: '#FFFFFF', borderRadius: 20, padding: 20, marginBottom: 14,
-    borderWidth: 1, borderColor: '#E5E7EB', shadowColor: '#111827', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.06, shadowRadius: 16, elevation: 3,
+    borderWidth: 1, borderColor: '#EAE5E1', shadowColor: '#111827', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.06, shadowRadius: 16, elevation: 3,
   },
-  infoTitle: { fontSize: 16, fontWeight: 'bold', color: '#1F2937', marginBottom: 6 },
+  infoTitle: { fontSize: 17, fontFamily: FONT.bold, color: '#1F2937', marginBottom: 6 },
   infoDesc: { fontSize: 14, color: '#4B5563' },
   listCard: {
     flex: 1, backgroundColor: '#FFFFFF', borderRadius: 20, padding: 18,
-    borderWidth: 1, borderColor: '#E5E7EB', shadowColor: '#111827', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.06, shadowRadius: 16, elevation: 3,
+    borderWidth: 1, borderColor: '#EAE5E1', shadowColor: '#111827', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.06, shadowRadius: 16, elevation: 3,
   },
-  sectionTitle: { fontSize: 17, fontWeight: 'bold', color: '#1F2937', marginBottom: 14 },
+  sectionTitle: { fontSize: 17, fontFamily: FONT.bold, color: '#1F2937', marginBottom: 14 },
   areaItem: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingVertical: 12, paddingHorizontal: 14, backgroundColor: '#F8F9FA', borderRadius: 14, marginBottom: 8,
-    borderWidth: 1, borderColor: '#E5E7EB',
+    paddingVertical: 12, paddingHorizontal: 14, backgroundColor: '#F8F6F4', borderRadius: 14, marginBottom: 8,
+    borderWidth: 1, borderColor: '#EAE5E1',
   },
   areaItemSelected: { backgroundColor: 'rgba(255,122,34,0.1)' },
   areaLeft: { flexDirection: 'row', alignItems: 'center', flex: 1, gap: 10 },
   areaName: { fontSize: 15, fontWeight: '500', color: '#1F2937' },
   areaNameSelected: { color: COLORS.primary, fontWeight: '700' },
   checkCircle: {
-    width: 30, height: 30, borderRadius: 15, backgroundColor: '#E5E7EB',
+    width: 30, height: 30, borderRadius: 15, backgroundColor: '#EAE5E1',
     justifyContent: 'center', alignItems: 'center',
   },
   checkCircleSelected: { backgroundColor: COLORS.primary },
-  checkText: { fontSize: 16, color: '#6B7280', fontWeight: 'bold' },
-  checkTextSelected: { color: '#FFFFFF' },
-  bottomSaveBtn: {
-    backgroundColor: COLORS.primary, marginHorizontal: 20, marginBottom: 30, paddingVertical: 16,
-    borderRadius: 16, alignItems: 'center',
-    shadowColor: '#111827', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.12, shadowRadius: 14, elevation: 4,
-  },
-  bottomSaveBtnText: { fontSize: 16, fontWeight: 'bold', color: '#FFFFFF' },
+  bottomSaveBtn: { marginHorizontal: 20, marginTop: 12, marginBottom: 30 },
 });
 
 export default WorkerCategoriesScreen;

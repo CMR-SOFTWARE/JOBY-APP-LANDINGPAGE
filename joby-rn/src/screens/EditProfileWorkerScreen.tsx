@@ -24,6 +24,7 @@ import { AVAILABLE_CITIES } from '../services/locationServiceFlutter';
 import { SupabaseStorageService } from '../services/supabaseStorageService';
 import { COLORS } from '../utils/constants';
 import { Icon } from '../components/ui/Icon';
+import { UseMyLocation } from '../components/UseMyLocation';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { Rating } from '../components/ui/Rating';
 import { FONT } from '../constants/design';
@@ -78,6 +79,8 @@ const EditProfileWorkerScreen: React.FC = () => {
 
   const provinceSuggestions = useMemo(() => {
     const query = normalizeText(province);
+    // Con la provincia ya elegida la lista solo molesta.
+    if (ARGENTINA_PROVINCES.some((item) => normalizeText(item) === query)) return [];
     return ARGENTINA_PROVINCES
       .filter((item) => !query || normalizeText(item).includes(query))
       .slice(0, 12);
@@ -86,6 +89,7 @@ const EditProfileWorkerScreen: React.FC = () => {
   const citySuggestions = useMemo(() => {
     const query = normalizeText(city);
     const selectedProvince = province ? toComparableProvince(province) : '';
+    if (AVAILABLE_CITIES.some((item) => normalizeText(item.name) === query)) return [];
 
     return AVAILABLE_CITIES
       .filter((item) => {
@@ -379,6 +383,18 @@ const EditProfileWorkerScreen: React.FC = () => {
         {/* Location Section */}
         <View style={st.sectionCard}>
           <Text style={st.sectionLabel}><Icon name="map-marker-outline" size={16} color="#C2410C" /> Ubicación</Text>
+
+          <UseMyLocation
+            onFound={(place) => {
+              setProvince(normalizeProvinceName(place.province));
+              setCity(place.city);
+              // Alcanza con la zona (cerca de 1 km): no hace falta guardar el punto exacto.
+              const location = { latitude: Number(place.latitude.toFixed(2)), longitude: Number(place.longitude.toFixed(2)) };
+              setWorker((current) => (current ? { ...current, location } : current));
+              setShowProvinceSuggestions(false);
+              setShowCitySuggestions(false);
+            }}
+          />
 
           <View style={st.inputGroup}>
             <Text style={st.label}>Provincia</Text>

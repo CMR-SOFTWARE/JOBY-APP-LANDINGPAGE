@@ -234,11 +234,10 @@ h1 span{color:var(--o)}
 .remate>*{position:relative}
 .remate h2{max-width:12em}.remate>p{margin:24px 0 38px;font-size:20px}
 .remate .acc{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
-footer{padding:64px var(--lado) 36px;display:grid;grid-template-columns:1fr auto;gap:28px 60px;align-items:start;background:var(--papel);font-size:16px}
-footer .logo-p{display:inline-block;padding:16px 20px;border-radius:20px;background:var(--ob)}footer .logo-p img{width:104px;height:auto}
-footer p{margin-top:18px;color:var(--gris);max-width:28em}
-.pie{display:grid;grid-template-columns:auto auto;gap:0 56px}.pie a,.cmr a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}.pie a:hover,.cmr a{color:var(--ob)}
-.cmr{grid-column:1/-1;padding-top:18px;border-top:1px solid var(--linea);font-size:15px;color:var(--gris)}
+footer{padding:26px var(--lado) 18px;display:grid;grid-template-columns:auto 1fr;gap:12px 40px;align-items:center;background:var(--papel);font-size:15px}
+footer .logo-p{display:inline-flex;justify-self:start;padding:9px 13px;border-radius:13px;background:var(--ob)}footer .logo-p img{width:68px;height:auto}
+.pie{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0 22px}.pie a,.cmr a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}.pie a:hover,.cmr a{color:var(--ob)}
+.base{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 24px;padding-top:8px;border-top:1px solid rgba(26,18,13,.12);color:var(--gris);font-size:14px}
 
 /* Movimiento */
 .vivo{position:relative;display:inline-block;width:10px;height:10px;margin-right:10px;border-radius:50%;background:currentColor}
@@ -314,7 +313,7 @@ footer p{margin-top:18px;color:var(--gris);max-width:28em}
   .proceso h2{margin-bottom:44px}.pasos{grid-template-columns:1fr;gap:32px}.pasos li{display:grid;grid-template-columns:72px 1fr;column-gap:20px;align-content:center}.pasos .ic{grid-row:span 2;width:72px;height:72px;font-size:36px;border-radius:24px;box-shadow:none}.pasos h3{margin:0;font-size:22px;align-self:end}.pasos p{margin-top:4px;font-size:16px}
   .dos{grid-template-columns:1fr;margin-top:36px}.plan .btn{align-self:stretch;padding:0 16px}
   .remate{margin:0 10px 10px;padding:84px 20px 76px;border-radius:38px}.remate .acc{align-self:stretch;justify-self:stretch;flex-direction:column}
-  footer{grid-template-columns:1fr;padding-top:48px}.pie{gap:0 32px}
+  footer{grid-template-columns:1fr;padding-top:28px}.pie{display:grid;grid-template-rows:repeat(4,auto);grid-auto-flow:column;grid-auto-columns:1fr;gap:0 24px}
 }
 </style>
 </head>
@@ -482,14 +481,18 @@ footer p{margin-top:18px;color:var(--gris);max-width:28em}
 </main>
 
 <footer class="claro">
-  <div><span class="logo-p"><img src="/logo.png" width="367" height="153" alt="Joby" loading="lazy"></span><p>© 2026 Joby · Conectamos personas · San Nicolás de los Arroyos, Buenos Aires</p></div>
+  <span class="logo-p"><img src="/logo.png" width="367" height="153" alt="Joby" loading="lazy"></span>
   <div class="pie">
-    <a href="https://www.instagram.com/joby.oficio/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="/privacidad">Privacidad</a>
-    <a href="https://www.linkedin.com/company/jobyoficio/posts/?feedView=all" target="_blank" rel="noopener noreferrer">LinkedIn</a><a href="/terminos">Términos</a>
-    <a href="https://wa.me/5493364578599" target="_blank" rel="noopener noreferrer">WhatsApp</a><a href="/seguridad-infantil">Seguridad infantil</a>
-    <a href="/app">Usar Joby</a><a href="/eliminar-cuenta">Eliminar cuenta</a>
+    <a href="https://www.instagram.com/joby.oficio/" target="_blank" rel="noopener noreferrer">Instagram</a>
+    <a href="https://www.linkedin.com/company/jobyoficio/posts/?feedView=all" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+    <a href="https://wa.me/5493364578599" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+    <a href="/app">Usar Joby</a>
+    <a href="/privacidad">Privacidad</a>
+    <a href="/terminos">Términos</a>
+    <a href="/seguridad-infantil">Seguridad infantil</a>
+    <a href="/eliminar-cuenta">Eliminar cuenta</a>
   </div>
-  <p class="cmr">Desarrollado por <a href="https://www.instagram.com/cmrsoftware.sn/" target="_blank" rel="noopener noreferrer">CMR Software</a></p>
+  <div class="base"><p>© 2026 Joby · San Nicolás de los Arroyos, Buenos Aires</p><p class="cmr">Desarrollado por <a href="https://www.instagram.com/cmrsoftware.sn/" target="_blank" rel="noopener noreferrer">CMR Software</a></p></div>
 </footer>
 
 <script>

@@ -323,6 +323,7 @@ const HomeWorkerScreen: React.FC = () => {
             }
           />
 
+          <View style={styles.column}>
           {/* Worker Card */}
           <View style={styles.workerCard}>
             <View style={styles.workerCardRow}>
@@ -460,6 +461,7 @@ const HomeWorkerScreen: React.FC = () => {
           <HelpButton label="Ayuda, seguridad y cuenta" onPress={() => router.push('/seguridad')} style={styles.safetyLink} />
 
           <View style={{ height: 88 + insets.bottom }} />
+          </View>
         </ScrollView>
       </LinearGradient>
 
@@ -504,6 +506,7 @@ const HomeWorkerScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F8F6F4' },
+  column: { width: '100%', maxWidth: 760, alignSelf: 'center' },
   gradient: { flex: 1 },
   safetyLink: { minHeight: 48, marginHorizontal: 16, marginTop: 8, alignItems: 'center', justifyContent: 'center' },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F8F6F4' },
@@ -638,7 +641,7 @@ const styles = StyleSheet.create({
     color: '#6B7280',
     textAlign: 'center',
   },
-  bottomBarAction: { marginTop: 12, alignSelf: 'stretch', maxWidth: 480 },
+  bottomBarAction: { marginTop: 12, width: '100%', maxWidth: 480, alignSelf: 'center' },
 
 });
 

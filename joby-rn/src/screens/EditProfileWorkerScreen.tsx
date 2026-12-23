@@ -306,7 +306,7 @@ const EditProfileWorkerScreen: React.FC = () => {
         }
       />
 
-      <ScrollView style={st.content} showsVerticalScrollIndicator={false}>
+      <ScrollView style={st.content} contentContainerStyle={st.column} showsVerticalScrollIndicator={false}>
         {/* Profile Image */}
         <View style={st.imageSection}>
           {(localImageUri || worker?.imageUrl) ? (
@@ -509,6 +509,7 @@ const st = StyleSheet.create({
   saveButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 22, backgroundColor: 'rgba(28,20,16,0.22)' },
   saveButtonText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
   content: { flex: 1 },
+  column: { width: '100%', maxWidth: 760, alignSelf: 'center' },
 
   // Image
   imageSection: { alignItems: 'center', paddingVertical: 24, backgroundColor: '#FFFFFF', marginBottom: 12, borderRadius: 20, marginHorizontal: 16, marginTop: 12, borderWidth: 1, borderColor: '#EAE5E1', shadowColor: '#111827', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.06, shadowRadius: 16, elevation: 3 },

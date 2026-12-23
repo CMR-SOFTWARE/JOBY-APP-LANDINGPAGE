@@ -146,7 +146,9 @@ const WorkerCategoriesScreen: React.FC = () => {
       </View>
 
       {/* Bottom save button */}
-      <ActionButton label={isSaving ? 'Guardando...' : 'Guardar rubros'} loading={isSaving} onPress={handleSave} style={st.bottomSaveBtn} />
+      <View style={st.footer}>
+        <ActionButton label={isSaving ? 'Guardando...' : 'Guardar rubros'} loading={isSaving} onPress={handleSave} style={st.bottomSaveBtn} />
+      </View>
     </View>
   );
 };
@@ -157,7 +159,8 @@ const st = StyleSheet.create({
   loadingText: { marginTop: 12, fontSize: 16, color: '#6B7280' },
   saveBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 22, backgroundColor: 'rgba(28,20,16,0.22)' },
   saveBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
-  content: { flex: 1, paddingHorizontal: 20, paddingTop: 12 },
+  content: { flex: 1, paddingHorizontal: 20, paddingTop: 12, width: '100%', maxWidth: 760, alignSelf: 'center' },
+  footer: { width: '100%', maxWidth: 760, alignSelf: 'center' },
   infoCard: {
     backgroundColor: '#FFFFFF', borderRadius: 20, padding: 20, marginBottom: 14,
     borderWidth: 1, borderColor: '#EAE5E1', shadowColor: '#111827', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.06, shadowRadius: 16, elevation: 3,

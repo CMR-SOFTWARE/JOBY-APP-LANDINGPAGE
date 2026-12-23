@@ -851,7 +851,7 @@ const s = StyleSheet.create({
   },
   secondaryText: { fontSize: 16, fontWeight: '600', color: '#C2410C' },
   done: { alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 24 },
-  donePrimary: { marginTop: 16, alignSelf: 'stretch', maxWidth: 480 },
+  donePrimary: { marginTop: 16, width: '100%', maxWidth: 480, alignSelf: 'center' },
 });
 
 export default WorkerSignupScreen;

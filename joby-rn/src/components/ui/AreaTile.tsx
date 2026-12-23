@@ -11,7 +11,7 @@ type Props = { name: string; imageUrl?: string | null; size?: number; round?: bo
 export function AreaTile({ name, imageUrl, size = 52, round = false, style }: Props) {
   const [failed, setFailed] = useState(false);
   const source = displayImageUrl(imageUrl);
-  const box = { width: size, height: size, borderRadius: round ? size / 2 : 14 };
+  const box = { width: size, height: size, borderRadius: round ? size / 2 : 18 };
 
   if (source && !failed) {
     return (
@@ -30,7 +30,7 @@ export function AreaTile({ name, imageUrl, size = 52, round = false, style }: Pr
 }
 
 const styles = StyleSheet.create({
-  tile: { backgroundColor: '#FFF0E4', alignItems: 'center', justifyContent: 'center' },
+  tile: { backgroundColor: '#FFF1E7', alignItems: 'center', justifyContent: 'center' },
 });
 
 export default AreaTile;

@@ -12,8 +12,8 @@ export function PressableScale({ style, onPressIn, onPressOut, disabled, ...rest
   const pressed = useSharedValue(0);
   const reduceMotion = useReducedMotion();
   const animated = useAnimatedStyle(() => ({
-    opacity: 1 - pressed.value * 0.12,
-    transform: [{ scale: reduceMotion ? 1 : 1 - pressed.value * 0.03 }],
+    opacity: 1 - pressed.get() * 0.12,
+    transform: [{ scale: reduceMotion ? 1 : 1 - pressed.get() * 0.03 }],
   }));
 
   return (
@@ -22,11 +22,11 @@ export function PressableScale({ style, onPressIn, onPressOut, disabled, ...rest
       {...rest}
       disabled={disabled}
       onPressIn={(e) => {
-        pressed.value = withTiming(1, TIMING);
+        pressed.set(withTiming(1, TIMING));
         onPressIn?.(e);
       }}
       onPressOut={(e) => {
-        pressed.value = withTiming(0, TIMING);
+        pressed.set(withTiming(0, TIMING));
         onPressOut?.(e);
       }}
       style={[style, animated]}

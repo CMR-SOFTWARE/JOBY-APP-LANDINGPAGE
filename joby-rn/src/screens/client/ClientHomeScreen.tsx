@@ -1,17 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-  StatusBar,
-  TextInput,
-  Modal,
-  Alert,
-  Platform,
-  Linking,
-} from 'react-native';
+import { Alert, Linking, Platform, ScrollView, StatusBar, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,6 +11,7 @@ import { PressableScale } from '../../components/ui/PressableScale';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { Entrance } from '../../components/ui/Entrance';
 import { Icon } from '../../components/ui/Icon';
+import { RotatingHint } from '../../components/ui/RotatingHint';
 import { AreaTile } from '../../components/ui/AreaTile';
 import { useClientLocation } from '../../stores/locationStore';
 import { AreaModel } from '../../models/AreaModel';
@@ -31,16 +20,22 @@ import { AreaService } from '../../services/areaService';
 import { AdvertisementService } from '../../services/advertisementService';
 import { NotificationService } from '../../services/notificationService';
 import AuthServiceClient from '../../services/authServiceClient';
-import { COLORS } from '../../utils/constants';
 import { AGE_GATE_ROUTE, isAdultConfirmed } from '../../auth/clientProfile';
-import { BackButton } from '../../components/ui/BackButton';
+import { LinearGradient } from 'expo-linear-gradient';
+import { ActionButton } from '../../components/ui/ActionButton';
+import { ScreenHeader } from '../../components/ui/ScreenHeader';
+import { Sheet } from '../../components/ui/Sheet';
+import { C, FONT, GRADIENT, GRADIENT_DIRECTION, RADIUS, SHADOW } from '../../constants/design';
 import { HelpButton } from '../../components/ui/HelpButton';
+
+const SEARCH_HINTS = ['un rubro...', 'plomería...', 'electricidad...', 'albañilería...', 'jardinería...', 'carpintería...'];
 
 let askedForLocation = false;
 
 const ClientHomeScreen: React.FC = () => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const contentScrollRef = useRef<ScrollView>(null);
   const searchInputRef = useRef<TextInput>(null);
   const [areas, setAreas] = useState<AreaModel[]>([]);
@@ -215,552 +210,216 @@ const ClientHomeScreen: React.FC = () => {
     return query ? areas.filter((a) => a.name.toLowerCase().includes(query)) : areas;
   }, [areas, searchText]);
 
+  const columns = width >= 1000 ? 6 : width >= 640 ? 4 : 3;
+  const displayAreas = filteredAreas.slice(0, columns === 3 ? 9 : 12);
   const areaRows: AreaModel[][] = [];
-  const displayAreas = filteredAreas.slice(0, 9);
-  for (let i = 0; i < displayAreas.length; i += 3) {
-    areaRows.push(displayAreas.slice(i, i + 3));
-  }
+  for (let i = 0; i < displayAreas.length; i += columns) areaRows.push(displayAreas.slice(i, i + columns));
+
+  const tabs = [
+    { id: 'inicio' as const, label: 'Inicio', icon: 'home-outline' as const, onPress: handleBottomInicio },
+    { id: 'buscar' as const, label: 'Buscar', icon: 'magnify' as const, onPress: handleBottomBuscar },
+    ...(PREMIUM_ENABLED
+      ? [{ id: 'premium' as const, label: 'Premium', icon: 'star-outline' as const, onPress: handleBottomPremium }]
+      : []),
+  ];
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
-
-      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
-        <BackButton onPress={() => router.replace('/')} />
-        <View style={styles.headerBrandBlock}>
-          <Image
-            source={require('../../../assets/images/logo-transparent.png')}
-            style={styles.headerLogo}
-            contentFit="contain"
-          />
-          <Text style={styles.headerSubtitle}>
-            {isLoggedIn
-              ? `Hola, ${getAuthUser()?.email?.split('@')[0]}`
-              : location?.city
-              ? location.city
-              : 'Encuentra profesionales cerca tuyo'}
-          </Text>
-        </View>
-        {isLoggedIn ? (
-          <TouchableOpacity onPress={handleLogout} style={styles.headerButton}>
-            <Text style={styles.headerButtonText}>Salir</Text>
-          </TouchableOpacity>
-        ) : (
-          <TouchableOpacity onPress={handleLogin} style={styles.headerButton}>
-            <Text style={styles.headerButtonText}>Ingresar</Text>
-          </TouchableOpacity>
-        )}
-      </View>
+      <StatusBar barStyle="light-content" backgroundColor={GRADIENT.header[0]} />
 
       <LocationModal visible={showLocationModal} onClose={() => setShowLocationModal(false)} />
 
-      <Modal visible={showAdActionModal} transparent animationType="fade" onRequestClose={() => setShowAdActionModal(false)}>
-        <View style={styles.modalOverlay}>
-          <View style={styles.adActionCard}>
-            <Text style={styles.adActionTitle}>¿A dónde querés ir?</Text>
-            <Text style={styles.adActionSubtitle}>Elegí una opción para este anuncio</Text>
-
-            <TouchableOpacity style={styles.adActionPrimaryBtn} onPress={() => handleOpenAdOption('whatsapp')}>
-              <Text style={styles.adActionPrimaryBtnText}>WhatsApp</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.adActionSecondaryBtn} onPress={() => handleOpenAdOption('web')}>
-              <Text style={styles.adActionSecondaryBtnText}>Página web o redes</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.modalCloseBtn} onPress={() => setShowAdActionModal(false)}>
-              <Text style={styles.modalCloseBtnText}>Cancelar</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      <Sheet
+        visible={showAdActionModal}
+        onClose={() => setShowAdActionModal(false)}
+        title="¿A dónde querés ir?"
+        text="Este anuncio tiene dos formas de contacto."
+      >
+        <ActionButton label="WhatsApp" icon="whatsapp" variant="whatsapp" onPress={() => handleOpenAdOption('whatsapp')} />
+        <ActionButton label="Página web o redes" icon="open-in-new" variant="secondary" onPress={() => handleOpenAdOption('web')} />
+        <ActionButton label="Cancelar" variant="plain" onPress={() => setShowAdActionModal(false)} />
+      </Sheet>
 
       <ScrollView
         ref={contentScrollRef}
         style={styles.content}
-        contentContainerStyle={[styles.contentContainer, { paddingBottom: 88 + insets.bottom }]}
+        contentContainerStyle={{ paddingBottom: 112 + insets.bottom }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.mainColumn}>
-        <View style={styles.searchSection}>
-          <View style={styles.searchBar}>
-            <Icon name="magnify" size={20} color="#6B7280" style={styles.searchIcon} />
-            <TextInput
-              ref={searchInputRef}
-              style={styles.searchInput}
-              value={searchText}
-              onChangeText={setSearchText}
-              placeholder="Buscar un rubro..."
-              placeholderTextColor="#9CA3AF"
+        <ScreenHeader
+          onBack={() => router.replace('/')}
+          title={
+            <Image
+              source={require('../../../assets/images/logo-transparent.png')}
+              style={styles.logo}
+              contentFit="contain"
+              accessibilityLabel="Joby"
             />
-          </View>
-        </View>
+          }
+          right={
+            <PressableScale onPress={isLoggedIn ? handleLogout : handleLogin} style={styles.session}>
+              <Text style={styles.sessionText}>{isLoggedIn ? 'Salir' : 'Ingresar'}</Text>
+            </PressableScale>
+          }
+          style={styles.header}
+        >
+          <Text style={styles.question} accessibilityRole="header" aria-level={1}>¿Qué servicio necesitás?</Text>
+          <PressableScale
+            style={styles.place}
+            onPress={() => setShowLocationModal(true)}
+            accessibilityLabel={location?.city ? `Tu localidad: ${locationLabel}. Cambiar` : 'Activar tu ubicación'}
+          >
+            <Icon name="map-marker" size={18} color="#FFFFFF" />
+            <Text style={styles.placeText} numberOfLines={1}>{locationLabel}</Text>
+            <Icon name="chevron-down" size={18} color="#FFFFFF" />
+          </PressableScale>
+        </ScreenHeader>
 
-        <View style={styles.locationSection}>
-          <TouchableOpacity style={styles.locationButton} onPress={() => setShowLocationModal(true)}>
-            <View style={styles.locationTextBlock}>
-              <Text style={styles.locationTitle}><Icon name="map-marker-outline" size={14} color="#C2410C" /> Tu localidad</Text>
-              <Text style={styles.locationValue} numberOfLines={2}>{locationLabel}</Text>
+        <View style={styles.mainColumn}>
+          <View style={styles.searchBar}>
+            <Icon name="magnify" size={22} color={C.action} />
+            <View style={styles.searchField}>
+              {searchText ? null : <RotatingHint prefix="Buscar" words={SEARCH_HINTS} />}
+              <TextInput
+                ref={searchInputRef}
+                style={styles.searchInput}
+                value={searchText}
+                onChangeText={setSearchText}
+                accessibilityLabel="Buscar un rubro"
+              />
             </View>
-            <Text style={styles.locationAction}>{location?.city ? 'Cambiar' : 'Activar'}</Text>
-          </TouchableOpacity>
-        </View>
-
-        <AdsCarousel ads={ads} onPressAd={handleAdPress} />
-
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>¿Qué servicio necesitas?</Text>
-          <TouchableOpacity onPress={handleViewAllAreas}>
-            <Text style={styles.viewAllText}>Ver mas</Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.areasGrid}>
-          {areaRows.map((row, rIdx) => (
-            <Entrance key={row[0].id} index={rIdx} style={styles.areaRow}>
-              {row.map((area) => (
-                <PressableScale
-                  key={area.id}
-                  style={styles.areaCard}
-                  onPress={() => handleAreaPress(area)}
-                >
-                  <AreaTile name={area.name} imageUrl={area.imageUrl} style={styles.areaCardImage} />
-                  <Text style={styles.areaCardName} numberOfLines={2}>{area.name}</Text>
-                </PressableScale>
-              ))}
-              {row.length < 3 && Array.from({ length: 3 - row.length }).map((_, i) => (
-                <View key={`empty-${i}`} style={styles.areaCardEmpty} />
-              ))}
-            </Entrance>
-          ))}
-          {isLoading ? (
-            <View style={styles.areaRow} accessibilityLabel="Cargando rubros">
-              {[0, 1, 2].map((i) => (
-                <Skeleton key={i} style={styles.areaSkeleton} />
-              ))}
-            </View>
-          ) : null}
-          {!isLoading && loadFailed && areas.length === 0 ? (
-            <View style={styles.notice}>
-              <Text style={styles.noticeText}>No pudimos cargar los rubros. Revisá tu conexión.</Text>
-              <PressableScale
-                style={styles.ctaButton}
-                onPress={() => {
-                  setIsLoading(true);
-                  setReloadKey((k) => k + 1);
-                }}
-              >
-                <Text style={styles.ctaButtonText}>Reintentar</Text>
+            {searchText ? (
+              <PressableScale style={styles.clear} onPress={() => setSearchText('')} accessibilityLabel="Borrar la búsqueda">
+                <Icon name="close" size={20} color={C.muted} />
               </PressableScale>
+            ) : null}
+          </View>
+
+          {searchText ? null : <AdsCarousel ads={ads} onPressAd={handleAdPress} />}
+
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle} accessibilityRole="header" aria-level={2}>Rubros</Text>
+            <PressableScale onPress={handleViewAllAreas} style={styles.viewAll}>
+              <Text style={styles.viewAllText}>Ver todos</Text>
+              <Icon name="arrow-right" size={18} color={C.action} />
+            </PressableScale>
+          </View>
+
+          <View style={styles.areasGrid}>
+            {areaRows.map((row, rowIndex) => (
+              <Entrance key={row[0].id} index={rowIndex} style={styles.areaRow}>
+                {row.map((area) => (
+                  <PressableScale key={area.id} style={styles.areaCard} onPress={() => handleAreaPress(area)}>
+                    <AreaTile name={area.name} imageUrl={area.imageUrl} size={56} />
+                    <Text style={styles.areaCardName} numberOfLines={2}>{area.name}</Text>
+                  </PressableScale>
+                ))}
+                {Array.from({ length: columns - row.length }).map((_, i) => (
+                  <View key={`empty-${i}`} style={styles.areaCardEmpty} />
+                ))}
+              </Entrance>
+            ))}
+            {isLoading
+              ? [0, 1, 2].map((r) => (
+                  <View key={r} style={styles.areaRow} accessibilityLabel={r === 0 ? 'Cargando rubros' : undefined}>
+                    {Array.from({ length: columns }).map((_, i) => (
+                      <Skeleton key={i} style={styles.areaSkeleton} />
+                    ))}
+                  </View>
+                ))
+              : null}
+            {!isLoading && loadFailed && areas.length === 0 ? (
+              <View style={styles.notice}>
+                <Text style={styles.noticeText}>No pudimos cargar los rubros. Revisá tu conexión.</Text>
+                <ActionButton
+                  label="Reintentar"
+                  icon="refresh"
+                  onPress={() => {
+                    setIsLoading(true);
+                    setReloadKey((k) => k + 1);
+                  }}
+                />
+              </View>
+            ) : null}
+            {!isLoading && areas.length > 0 && filteredAreas.length === 0 ? (
+              <Text style={styles.noticeText}>No hay rubros que coincidan con tu búsqueda.</Text>
+            ) : null}
+          </View>
+
+          <LinearGradient colors={GRADIENT.dark} {...GRADIENT_DIRECTION} style={styles.cta}>
+            <View style={styles.ctaCopy}>
+              <Text style={styles.ctaTitle} accessibilityRole="header" aria-level={2}>¿Sos trabajador?</Text>
+              <Text style={styles.ctaText}>Registrate gratis y empezá a recibir clientes de tu zona.</Text>
             </View>
-          ) : null}
-          {!isLoading && areas.length > 0 && filteredAreas.length === 0 ? (
-            <Text style={styles.noticeText}>No hay rubros que coincidan con tu búsqueda.</Text>
-          ) : null}
-        </View>
+            <ActionButton label="Registrarme" icon="toolbox-outline" onPress={() => router.push('/worker-signup')} />
+          </LinearGradient>
 
-        <View style={styles.ctaSection}>
-          <Text style={styles.ctaTitle}>¿Sos trabajador?</Text>
-          <Text style={styles.ctaText}>Registrate y empezá a recibir clientes</Text>
-          <TouchableOpacity style={styles.ctaButton} onPress={() => router.push('/worker-signup')}>
-            <Text style={styles.ctaButtonText}>Registrate</Text>
-          </TouchableOpacity>
-        </View>
-
-        <HelpButton label="Ayuda, seguridad y cuenta" onPress={() => router.push('/seguridad')} style={styles.safetyLink} />
+          <HelpButton label="Ayuda, seguridad y cuenta" onPress={() => router.push('/seguridad')} style={styles.safetyLink} />
         </View>
       </ScrollView>
 
-      <View style={[styles.bottomNavBar, { height: 66 + insets.bottom, paddingBottom: 6 + insets.bottom }]}>
-        <TouchableOpacity style={styles.bottomNavItem} onPress={handleBottomInicio}>
-          <Icon
-            name="home-outline"
-            size={24}
-            color={activeBottomTab === 'inicio' ? COLORS.primary : '#9CA3AF'}
-          />
-          <Text style={[styles.bottomNavText, activeBottomTab === 'inicio' && styles.bottomNavTextActive]}>Inicio</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.bottomNavItem} onPress={handleBottomBuscar}>
-          <Icon
-            name="magnify"
-            size={24}
-            color={activeBottomTab === 'buscar' ? COLORS.primary : '#9CA3AF'}
-          />
-          <Text style={[styles.bottomNavText, activeBottomTab === 'buscar' && styles.bottomNavTextActive]}>Buscar</Text>
-        </TouchableOpacity>
-
-        {PREMIUM_ENABLED && (<TouchableOpacity style={styles.bottomNavItem} onPress={handleBottomPremium}>
-          <Icon
-            name="star-outline"
-            size={24}
-            color={activeBottomTab === 'premium' ? COLORS.primary : '#9CA3AF'}
-          />
-          <Text style={[styles.bottomNavText, activeBottomTab === 'premium' && styles.bottomNavTextActive]}>Premium</Text>
-        </TouchableOpacity>)}
+      <View style={[styles.dock, { bottom: insets.bottom + 14 }]} pointerEvents="box-none">
+        <View style={styles.dockBar}>
+          {tabs.map((tab) => {
+            const active = tab.id === activeBottomTab;
+            return (
+              <PressableScale key={tab.id} style={[styles.dockItem, active && styles.dockItemActive]} onPress={tab.onPress} aria-selected={active}>
+                <Icon name={tab.icon} size={22} color={active ? C.action : C.muted} />
+                <Text style={[styles.dockText, active && styles.dockTextActive]}>{tab.label}</Text>
+              </PressableScale>
+            );
+          })}
+        </View>
       </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#E5E7EB',
-  },
-  header: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 12,
-    alignItems: 'center',
-    borderBottomLeftRadius: 22,
-    borderBottomRightRadius: 22,
-  },
-  headerBrandBlock: {
-    justifyContent: 'center',
-  },
-  headerLogo: {
-    width: 110,
-    height: 34,
-    marginBottom: 2,
-  },
-  headerTitle: {
-    fontSize: 33,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    letterSpacing: 0.2,
-  },
-  headerSubtitle: {
-    fontSize: 13,
-    color: 'rgba(255,255,255,0.92)',
-    marginTop: 4,
-  },
-  headerButton: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.3)',
-  },
-  headerButtonText: {
-    color: '#FFFFFF',
-    fontWeight: '600',
-    fontSize: 13,
-  },
-  content: {
-    flex: 1,
-  },
-  contentContainer: {
-    alignItems: 'center',
-    paddingBottom: 88,
-  },
-  mainColumn: {
-    width: '100%',
-    maxWidth: 1120,
-  },
-  searchSection: {
-    flexDirection: 'row',
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 10,
-    gap: 12,
-  },
+  container: { flex: 1, backgroundColor: C.background },
+  content: { flex: 1 },
+  header: { paddingBottom: 48 },
+  logo: { width: 116, height: 44 },
+  session: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 22, backgroundColor: 'rgba(28,20,16,0.22)' },
+  sessionText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  question: { marginTop: 18, fontSize: 26, lineHeight: 32, fontFamily: FONT.extraBold, color: '#FFFFFF' },
+  place: { alignSelf: 'flex-start', maxWidth: '100%', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  placeText: { flexShrink: 1, fontSize: 15, fontWeight: '600', color: '#FFFFFF' },
+  mainColumn: { width: '100%', maxWidth: 1120, alignSelf: 'center' },
   searchBar: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 2,
+    marginTop: -28, marginHorizontal: 16, marginBottom: 20, minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 10,
+    paddingLeft: 18, paddingRight: 6, borderRadius: 20, backgroundColor: C.surface, ...SHADOW.floating,
   },
-  searchIcon: {
-    marginRight: 10,
-  },
-  searchInput: {
-    flex: 1,
-    paddingVertical: 12,
-    fontSize: 14,
-    color: '#2A2A2A',
-  },
-  locationSection: {
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-  },
-  locationButton: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  locationTitle: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#8E96A4',
-    marginBottom: 4,
-  },
-  locationValue: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#2A2A2A',
-    flexShrink: 1,
-  },
-  locationTextBlock: {
-    flex: 1,
-    paddingRight: 10,
-  },
-  locationAction: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.primary,
-    backgroundColor: '#FFF2E7',
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: 999,
-    alignSelf: 'center',
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  modalCloseBtn: {
-    alignItems: 'center',
-    paddingVertical: 10,
-  },
-  modalCloseBtnText: {
-    color: '#6B7280',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  adActionCard: {
-    width: '100%',
-    maxWidth: 420,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-  },
-  adActionTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#111827',
-    marginBottom: 6,
-    textAlign: 'center',
-  },
-  adActionSubtitle: {
-    fontSize: 14,
-    color: '#6B7280',
-    textAlign: 'center',
-    marginBottom: 14,
-  },
-  adActionPrimaryBtn: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 10,
-    minHeight: 44,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  adActionPrimaryBtnText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  adActionSecondaryBtn: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#D1D5DB',
-    borderRadius: 10,
-    minHeight: 44,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  adActionSecondaryBtnText: {
-    color: '#1F2937',
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    marginBottom: 12,
-  },
-  sectionTitle: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: '#2A2A2A',
-    flex: 1,
-    paddingRight: 8,
-  },
-  viewAllText: {
-    fontSize: 13,
-    color: COLORS.primary,
-    fontWeight: '700',
-  },
-  areasGrid: {
-    paddingHorizontal: 16,
-  },
-  areaRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
+  searchField: { flex: 1, minWidth: 0 },
+  searchInput: { width: '100%', minHeight: 56, fontSize: 16, color: C.ink, outlineWidth: 0 },
+  clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, marginBottom: 8 },
+  sectionTitle: { fontSize: 22, lineHeight: 28, fontFamily: FONT.bold, color: C.ink },
+  viewAll: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  viewAllText: { fontSize: 15, color: C.action, fontWeight: '700' },
+  areasGrid: { paddingHorizontal: 16, gap: 12 },
+  areaRow: { flexDirection: 'row', gap: 12 },
   areaCard: {
-    width: '31%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 8,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#E6E9EE',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 2,
+    flex: 1, minHeight: 124, alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 14, paddingHorizontal: 6,
+    borderRadius: RADIUS.card, backgroundColor: C.surface, ...SHADOW.card,
   },
-  areaSkeleton: {
-    width: '31%',
-    height: 112,
-    borderRadius: 12,
-  },
-  notice: {
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 16,
-  },
-  noticeText: {
-    fontSize: 14,
-    color: '#4B5563',
-    textAlign: 'center',
-    paddingVertical: 8,
-  },
-  safetyLink: {
-    minHeight: 48,
-    marginTop: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  areaCardEmpty: {
-    width: '31%',
-  },
-  areaCardImage: {
-    marginBottom: 8,
-  },
-  areaCardName: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: '#2A2A2A',
-    textAlign: 'center',
-    lineHeight: 16,
-  },
-  ctaSection: {
-    marginHorizontal: 16,
-    marginTop: 8,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    borderWidth: 1.2,
-    borderColor: '#FFD6B8',
-    paddingVertical: 20,
-    paddingHorizontal: 16,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  ctaTitle: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: '#2A2A2A',
-    marginBottom: 8,
-  },
-  ctaText: {
-    fontSize: 14,
-    color: '#6B7280',
-    textAlign: 'center',
-    marginBottom: 14,
-  },
-  ctaButton: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 24,
-    paddingVertical: 11,
-    borderRadius: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  ctaButtonText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 14,
-    letterSpacing: 0.2,
-  },
-  bottomNavBar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: '#FFFFFF',
-    borderTopWidth: 1,
-    borderTopColor: '#E5E7EB',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    paddingTop: 6,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 10,
-  },
-  bottomNavItem: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 3,
-  },
-  bottomNavText: {
-    fontSize: 12,
-    color: '#9CA3AF',
-    fontWeight: '500',
-  },
-  bottomNavTextActive: {
-    color: COLORS.primary,
-    fontWeight: '700',
-  },
+  areaCardEmpty: { flex: 1, paddingHorizontal: 6 },
+  areaCardName: { fontSize: 13, lineHeight: 17, fontWeight: '600', color: C.text, textAlign: 'center' },
+  areaSkeleton: { flex: 1, height: 124, borderRadius: RADIUS.card },
+  notice: { alignItems: 'center', gap: 12, paddingVertical: 16 },
+  noticeText: { fontSize: 15, lineHeight: 22, color: C.muted, textAlign: 'center', paddingVertical: 8 },
+  cta: { marginHorizontal: 16, marginTop: 28, padding: 22, borderRadius: 24, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 18 },
+  ctaCopy: { flexGrow: 1, flexShrink: 1, flexBasis: 220, gap: 6 },
+  ctaTitle: { fontSize: 21, lineHeight: 27, fontFamily: FONT.bold, color: '#FFFFFF' },
+  ctaText: { fontSize: 15, lineHeight: 22, color: '#D9CFC9' },
+  safetyLink: { marginTop: 12 },
+  dock: { position: 'absolute', left: 16, right: 16, alignItems: 'center' },
+  dockBar: { width: '100%', maxWidth: 340, flexDirection: 'row', gap: 6, padding: 6, borderRadius: 26, backgroundColor: C.surface, ...SHADOW.floating },
+  dockItem: { flex: 1, minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 20 },
+  dockItemActive: { backgroundColor: C.tint },
+  dockText: { fontSize: 15, fontWeight: '600', color: C.muted },
+  dockTextActive: { color: C.action, fontWeight: '700' },
 });
 
 export default ClientHomeScreen;

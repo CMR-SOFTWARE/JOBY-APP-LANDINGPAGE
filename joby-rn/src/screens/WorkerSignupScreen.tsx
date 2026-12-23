@@ -34,6 +34,11 @@ import { birthDateError, formatBirthDate, MIN_AGE } from '../utils/age';
 import { profileSourceToBase64 } from '../utils/imageUriForUpload';
 import { messageFromFunctionsInvokeError } from '../utils/functionsInvokeErrorMessage';
 import { BackButton } from '../components/ui/BackButton';
+import { ActionButton } from '../components/ui/ActionButton';
+import { SuccessMark } from '../components/ui/SuccessMark';
+import { StepBar } from '../components/ui/StepBar';
+import { C, FONT } from '../constants/design';
+import { haptics } from '../utils/haptics';
 import { Entrance } from '../components/ui/Entrance';
 import { Icon, type IconName } from '../components/ui/Icon';
 import { PressableScale } from '../components/ui/PressableScale';
@@ -89,6 +94,8 @@ const WorkerSignupScreen: React.FC = () => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState(0);
+  // De qué lado entra el paso: avanzando desde la derecha, volviendo desde la izquierda.
+  const [direction, setDirection] = useState<'below' | 'right' | 'left'>('below');
   /** Ya tocó Continuar en este paso: recién ahí se marcan los errores. */
   const [tried, setTried] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -314,6 +321,7 @@ const WorkerSignupScreen: React.FC = () => {
   );
 
   const toggleArea = (areaId: string) => {
+    haptics.selection();
     setSelectedAreaIds((prev) =>
       prev.includes(areaId) ? prev.filter((id) => id !== areaId) : [...prev, areaId]
     );
@@ -366,6 +374,7 @@ const WorkerSignupScreen: React.FC = () => {
 
       // Tiene que esperar la aprobación antes de usar la app como trabajador.
       await workerSupabase.auth.signOut().catch(() => {});
+      haptics.success();
       setSent(true);
     } catch (e) {
       console.error('[Registro]', e);
@@ -408,6 +417,7 @@ const WorkerSignupScreen: React.FC = () => {
     if (Object.keys(found).length > 0) return;
     if (step === STEPS.length - 1) return void finishRegistration();
     setTried(false);
+    setDirection('right');
     setStep(step + 1);
   };
 
@@ -416,6 +426,7 @@ const WorkerSignupScreen: React.FC = () => {
     if (step > 0 && !sent) {
       setTried(false);
       setSubmitError(null);
+      setDirection('left');
       setStep(step - 1);
     } else if (!sent && router.canGoBack()) router.back();
     else router.replace('/');
@@ -715,16 +726,14 @@ const WorkerSignupScreen: React.FC = () => {
   if (sent) {
     return (
       <View style={[s.container, s.done, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}>
-        <StatusBar barStyle="dark-content" backgroundColor="#F6F7F9" />
-        <Icon name="check-circle-outline" size={72} color="#047857" />
+        <StatusBar barStyle="dark-content" backgroundColor="#F8F6F4" />
+        <SuccessMark />
         <Text style={[s.title, s.centered]} accessibilityRole="header">¡Listo, {firstName.trim()}!</Text>
         <Text style={[s.subtitle, s.centered]}>
           Recibimos tu solicitud. La vamos a revisar y te avisamos por WhatsApp desde el {SUPPORT_PHONE}. Después vas a poder
           ingresar con tu correo y contraseña.
         </Text>
-        <PressableScale style={[s.primary, s.donePrimary]} onPress={() => router.replace('/')}>
-          <Text style={s.primaryText}>Volver al inicio</Text>
-        </PressableScale>
+        <ActionButton label="Volver al inicio" onPress={() => router.replace('/')} style={s.donePrimary} />
       </View>
     );
   }
@@ -736,7 +745,7 @@ const WorkerSignupScreen: React.FC = () => {
         onAceptar={handleAvisoUbicacionAceptar}
         onRechazar={() => setShowAvisoUbicacion(false)}
       />
-      <StatusBar barStyle="dark-content" backgroundColor="#F6F7F9" />
+      <StatusBar barStyle="dark-content" backgroundColor="#F8F6F4" />
 
       <View style={[s.column, s.header, { paddingTop: insets.top + 12 }]}>
         <View style={s.headerRow}>
@@ -744,20 +753,12 @@ const WorkerSignupScreen: React.FC = () => {
           <Text style={s.headerText}>Paso {step + 1} de {STEPS.length}</Text>
           <HelpButton />
         </View>
-        <View
-          style={s.progress}
-          accessibilityRole="progressbar"
-          accessibilityValue={{ min: 1, max: STEPS.length, now: step + 1 }}
-        >
-          {STEPS.map((item, index) => (
-            <View key={item.title} style={[s.progressPart, index <= step && s.progressDone]} />
-          ))}
-        </View>
+        <StepBar step={step} count={STEPS.length} />
       </View>
 
       {/* La clave hace que cada paso empiece desde arriba. */}
       <ScrollView key={step} style={s.scroll} contentContainerStyle={[s.column, s.content]} keyboardShouldPersistTaps="handled">
-        <Entrance style={s.step}>
+        <Entrance style={s.step} from={direction}>
           <View>
             <Text style={s.title} accessibilityRole="header">{STEPS[step].title}</Text>
             <Text style={s.subtitle}>{STEPS[step].text}</Text>
@@ -769,12 +770,11 @@ const WorkerSignupScreen: React.FC = () => {
       <View style={[s.footer, { paddingBottom: insets.bottom + 12 }]}>
         <View style={s.column}>
           {submitError ? <Text style={[s.error, s.submitError]} accessibilityLiveRegion="polite">{submitError}</Text> : null}
-          <PressableScale style={[s.primary, isLoading && s.disabled]} onPress={handleNext} disabled={isLoading}>
-            {isLoading ? <ActivityIndicator color="#FFFFFF" /> : null}
-            <Text style={s.primaryText}>
-              {isLoading ? 'Enviando…' : step === STEPS.length - 1 ? 'Enviar solicitud' : 'Continuar'}
-            </Text>
-          </PressableScale>
+          <ActionButton
+            label={isLoading ? 'Enviando...' : step === STEPS.length - 1 ? 'Enviar solicitud' : 'Continuar'}
+            loading={isLoading}
+            onPress={handleNext}
+          />
         </View>
       </View>
     </KeyboardAvoidingView>
@@ -782,18 +782,15 @@ const WorkerSignupScreen: React.FC = () => {
 };
 
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F6F7F9' },
+  container: { flex: 1, backgroundColor: '#F8F6F4' },
   column: { width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: 20 },
   header: { gap: 14, paddingBottom: 12 },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headerText: { fontSize: 15, fontWeight: '600', color: '#4B5563' },
-  progress: { flexDirection: 'row', gap: 6 },
-  progressPart: { flex: 1, height: 6, borderRadius: 3, backgroundColor: '#E5E7EB' },
-  progressDone: { backgroundColor: COLORS.primary },
   scroll: { flex: 1 },
   content: { paddingTop: 12, paddingBottom: 32 },
   step: { gap: 20 },
-  title: { fontSize: 26, lineHeight: 32, fontWeight: '700', color: '#111827' },
+  title: { fontSize: 26, lineHeight: 32, fontFamily: FONT.extraBold, color: C.ink },
   subtitle: { fontSize: 16, lineHeight: 23, color: '#4B5563', marginTop: 4 },
   centered: { textAlign: 'center' },
 
@@ -802,7 +799,7 @@ const s = StyleSheet.create({
   hint: { fontSize: 14, lineHeight: 20, color: '#6B7280' },
   error: { fontSize: 14, lineHeight: 20, color: '#B91C1C' },
   input: {
-    minHeight: 52, borderRadius: 12, borderWidth: 1, borderColor: '#D1D5DB', backgroundColor: '#FFFFFF',
+    minHeight: 54, borderRadius: 16, borderWidth: 1, borderColor: '#DCD5D0', backgroundColor: '#FFFFFF',
     paddingHorizontal: 16, fontSize: 16, color: '#1F2937',
   },
   inputError: { borderColor: '#B91C1C' },
@@ -812,53 +809,47 @@ const s = StyleSheet.create({
   select: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   selectText: { fontSize: 16, color: '#1F2937' },
   selectPlaceholder: { fontSize: 16, color: '#6B7280' },
-  dropdown: { maxHeight: 240, borderRadius: 12, borderWidth: 1, borderColor: '#E5E7EB', backgroundColor: '#FFFFFF' },
+  dropdown: { maxHeight: 240, borderRadius: 12, borderWidth: 1, borderColor: '#EAE5E1', backgroundColor: '#FFFFFF' },
   dropdownItem: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 8 },
   dropdownItemSelected: { backgroundColor: '#FFF3E8' },
 
   search: {
     minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, marginBottom: 6,
-    borderRadius: 12, borderWidth: 1, borderColor: '#D1D5DB', backgroundColor: '#FFFFFF',
+    borderRadius: 12, borderWidth: 1, borderColor: '#DCD5D0', backgroundColor: '#FFFFFF',
   },
   searchInput: { flex: 1, minHeight: 46, fontSize: 16, color: '#1F2937' },
   loading: { marginVertical: 16 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, borderRadius: 22,
-    borderWidth: 1, borderColor: '#D1D5DB', backgroundColor: '#FFFFFF',
+    borderWidth: 1, borderColor: '#DCD5D0', backgroundColor: '#FFFFFF',
   },
   chipSelected: { backgroundColor: '#C2410C', borderColor: '#C2410C' },
   chipText: { fontSize: 15, color: '#374151', fontWeight: '500' },
   chipTextSelected: { color: '#FFFFFF' },
   options: { flexDirection: 'row', gap: 12 },
   option: {
-    flex: 1, minHeight: 88, alignItems: 'center', justifyContent: 'center', gap: 6, padding: 12, borderRadius: 12,
-    borderWidth: 1, borderColor: '#D1D5DB', backgroundColor: '#FFFFFF',
+    flex: 1, minHeight: 88, alignItems: 'center', justifyContent: 'center', gap: 6, padding: 12, borderRadius: 18,
+    borderWidth: 1, borderColor: '#DCD5D0', backgroundColor: '#FFFFFF',
   },
   optionSelected: { borderColor: '#C2410C', backgroundColor: '#FFF3E8' },
   optionText: { fontSize: 15, fontWeight: '500', color: '#374151', textAlign: 'center' },
   optionTextSelected: { color: '#C2410C', fontWeight: '700' },
 
   photoRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  photo: { width: 88, height: 88, borderRadius: 44 },
-  photoEmpty: { backgroundColor: '#E5E7EB', alignItems: 'center', justifyContent: 'center' },
+  photo: { width: 88, height: 88, borderRadius: 28 },
+  photoEmpty: { backgroundColor: '#EAE5E1', alignItems: 'center', justifyContent: 'center' },
   photoButton: { flex: 1 },
   terms: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 },
   termsText: { flex: 1, fontSize: 16, color: '#1F2937' },
 
-  footer: { backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#E5E7EB', paddingTop: 12 },
+  footer: { backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#EAE5E1', paddingTop: 12 },
   submitError: { marginBottom: 10 },
-  primary: {
-    minHeight: 54, flexDirection: 'row', gap: 10, borderRadius: 14, backgroundColor: '#C2410C',
-    alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24,
-  },
-  primaryText: { fontSize: 17, fontWeight: '700', color: '#FFFFFF' },
   secondary: {
     minHeight: 52, flexDirection: 'row', gap: 8, borderRadius: 12, borderWidth: 1, borderColor: '#C2410C',
     backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16,
   },
   secondaryText: { fontSize: 16, fontWeight: '600', color: '#C2410C' },
-  disabled: { opacity: 0.6 },
   done: { alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 24 },
   donePrimary: { marginTop: 16, alignSelf: 'stretch', maxWidth: 480 },
 });

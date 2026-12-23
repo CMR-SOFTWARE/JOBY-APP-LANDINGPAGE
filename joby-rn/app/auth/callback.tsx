@@ -74,7 +74,7 @@ export default function AuthCallbackScreen() {
 
   return (
     <View style={styles.container}>
-      <ActivityIndicator size="large" color="#FF7A22" />
+      <ActivityIndicator size="large" color="#C2410C" />
       <Text style={styles.text}>Iniciando sesión...</Text>
     </View>
   );

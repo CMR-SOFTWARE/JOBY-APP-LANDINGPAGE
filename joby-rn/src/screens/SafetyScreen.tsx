@@ -22,7 +22,8 @@ import { deleteAccount, REPORT_CATEGORIES, sendReport, type ReportCategory } fro
 import { LegalLinks } from '../components/ui/LegalLinks';
 import { PressableScale } from '../components/ui/PressableScale';
 import { COLORS } from '../utils/constants';
-import { BackButton } from '../components/ui/BackButton';
+import { ScreenHeader } from '../components/ui/ScreenHeader';
+import { FONT, SHADOW } from '../constants/design';
 
 const MIN_DETAILS = 10;
 
@@ -110,11 +111,7 @@ export default function SafetyScreen() {
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <StatusBar barStyle="light-content" />
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <BackButton />
-        <Text style={styles.headerTitle}>Ayuda, seguridad y cuenta</Text>
-        <View style={styles.back} />
-      </View>
+      <ScreenHeader title="Ayuda, seguridad y cuenta" />
 
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}
@@ -233,20 +230,10 @@ export default function SafetyScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8F9FA' },
-  header: {
-    backgroundColor: COLORS.primary,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingBottom: 14,
-  },
-  back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { fontSize: 20, fontWeight: '700', color: '#FFFFFF' },
+  container: { flex: 1, backgroundColor: '#F8F6F4' },
   content: { padding: 16, gap: 14, width: '100%', maxWidth: 640, alignSelf: 'center' },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E5E7EB', padding: 16, gap: 10 },
-  title: { fontSize: 20, fontWeight: '700', color: '#111827' },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 20, gap: 10, ...SHADOW.card },
+  title: { fontSize: 19, lineHeight: 25, fontFamily: FONT.bold, color: '#111827' },
   subtitle: { fontSize: 15, fontWeight: '700', color: '#1F2937' },
   text: { fontSize: 15, lineHeight: 22, color: '#374151' },
   hint: { fontSize: 13, lineHeight: 18, color: '#6B7280' },
@@ -259,7 +246,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: '#EAE5E1',
   },
   optionActive: { borderColor: COLORS.primary, backgroundColor: '#FFF3E8' },
   optionText: { fontSize: 15, color: '#1F2937', flexShrink: 1 },

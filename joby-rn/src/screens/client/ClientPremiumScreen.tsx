@@ -8,18 +8,14 @@ import {
   StatusBar,
 } from 'react-native';
 import { Icon } from '../../components/ui/Icon';
-import { BackButton } from '../../components/ui/BackButton';
+import { ScreenHeader } from '../../components/ui/ScreenHeader';
 
 const ClientPremiumScreen: React.FC = () => {
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
-      <View style={styles.header}>
-        <BackButton tone="light" fallback="/client/home" />
-        <Text style={styles.headerTitle}>Planes</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title="Planes" fallback="/client/home" />
 
       <ScrollView style={styles.content} contentContainerStyle={styles.contentContainer} showsVerticalScrollIndicator={false}>
         <Text style={styles.title}>Potenciá tu negocio</Text>
@@ -63,26 +59,8 @@ const ClientPremiumScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#E5E7EB',
+    backgroundColor: '#EAE5E1',
   },
-  header: {
-    height: 56,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 14,
-  },
-  headerTitle: {
-    flex: 1,
-    textAlign: 'left',
-    marginLeft: 10,
-    fontSize: 26,
-    fontWeight: '600',
-    color: '#111827',
-  },
-  headerSpacer: { width: 44 },
   content: {
     flex: 1,
   },

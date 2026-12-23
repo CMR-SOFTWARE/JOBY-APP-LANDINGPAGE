@@ -24,7 +24,10 @@ import { AVAILABLE_CITIES } from '../services/locationServiceFlutter';
 import { SupabaseStorageService } from '../services/supabaseStorageService';
 import { COLORS } from '../utils/constants';
 import { Icon } from '../components/ui/Icon';
-import { BackButton } from '../components/ui/BackButton';
+import { ScreenHeader } from '../components/ui/ScreenHeader';
+import { Rating } from '../components/ui/Rating';
+import { FONT } from '../constants/design';
+import { PressableScale } from '../components/ui/PressableScale';
 
 const ARGENTINA_PROVINCES = [
   'Buenos Aires', 'Ciudad Autónoma de Buenos Aires', 'Catamarca', 'Chaco', 'Chubut',
@@ -287,15 +290,17 @@ const EditProfileWorkerScreen: React.FC = () => {
 
   return (
     <View style={st.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F6F7F9" />
+      <StatusBar barStyle="dark-content" backgroundColor="#F8F6F4" />
 
-      <View style={st.header}>
-        <BackButton tone="light" fallback="/worker/home" />
-        <Text style={st.headerTitle}>Editar Perfil</Text>
-        <TouchableOpacity onPress={handleSave} disabled={isSaving} style={st.saveButton}>
-          <Text style={st.saveButtonText}>{isSaving ? '...' : 'Guardar'}</Text>
-        </TouchableOpacity>
-      </View>
+      <ScreenHeader
+        title="Editar perfil"
+        fallback="/worker/home"
+        right={
+          <PressableScale onPress={handleSave} disabled={isSaving} style={st.saveButton}>
+            <Text style={st.saveButtonText}>{isSaving ? '...' : 'Guardar'}</Text>
+          </PressableScale>
+        }
+      />
 
       <ScrollView style={st.content} showsVerticalScrollIndicator={false}>
         {/* Profile Image */}
@@ -314,7 +319,7 @@ const EditProfileWorkerScreen: React.FC = () => {
 
         {/* Readonly Fields */}
         <View style={st.sectionCard}>
-          <Text style={st.sectionLabel}>Información de Cuenta</Text>
+          <Text style={st.sectionLabel}>Información de cuenta</Text>
           <View style={st.readonlyRow}>
             <Text style={st.readonlyLabel}>Email</Text>
             <Text style={st.readonlyValue}>{worker?.email || '-'}</Text>
@@ -332,14 +337,14 @@ const EditProfileWorkerScreen: React.FC = () => {
             <Text style={st.readonlyValue}>{worker?.category || '-'}</Text>
           </View>
           <View style={st.readonlyRow}>
-            <Text style={st.readonlyLabel}>Rating</Text>
-            <Text style={st.readonlyValue}><Icon name="star" size={16} color="#F59E0B" /> {worker?.rating?.toFixed(1) || '0.0'}</Text>
+            <Text style={st.readonlyLabel}>Opiniones</Text>
+            <Rating value={worker?.rating ?? 0} empty="Sin opiniones" />
           </View>
         </View>
 
         {/* Editable Personal Info */}
         <View style={st.sectionCard}>
-          <Text style={st.sectionLabel}>Datos Personales</Text>
+          <Text style={st.sectionLabel}>Datos personales</Text>
 
           <View style={st.inputGroup}>
             <Text style={st.label}>Nombre</Text>
@@ -450,7 +455,7 @@ const EditProfileWorkerScreen: React.FC = () => {
         {/* Areas Selection */}
         <View style={st.sectionCard}>
           <Text style={st.sectionLabel}><Icon name="hammer-wrench" size={16} color="#C2410C" /> Rubros</Text>
-          <Text style={st.sectionSubtitle}>Selecciona los rubros en los que trabajas</Text>
+          <Text style={st.sectionSubtitle}>Elegí los rubros en los que trabajás</Text>
           <View style={st.areasGrid}>
             {allAreas.map((area) => (
               <TouchableOpacity
@@ -482,36 +487,30 @@ const EditProfileWorkerScreen: React.FC = () => {
 };
 
 const st = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F6F7F9' },
-  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F6F7F9' },
+  container: { flex: 1, backgroundColor: '#F8F6F4' },
+  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F8F6F4' },
   loadingText: { marginTop: 12, fontSize: 16, color: '#6B7280' },
-  header: {
-    backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center',
-    justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 50, paddingBottom: 16,
-    borderBottomWidth: 1, borderBottomColor: '#E5E7EB',
-  },
-  headerTitle: { fontSize: 20, fontWeight: '700', color: '#111827' },
-  saveButton: { paddingHorizontal: 14, paddingVertical: 8, backgroundColor: '#FFF0E6', borderRadius: 14, borderWidth: 1, borderColor: '#FFD5B8' },
-  saveButtonText: { color: COLORS.primary, fontWeight: '700', fontSize: 14 },
+  saveButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 22, backgroundColor: 'rgba(28,20,16,0.22)' },
+  saveButtonText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
   content: { flex: 1 },
 
   // Image
-  imageSection: { alignItems: 'center', paddingVertical: 24, backgroundColor: '#FFFFFF', marginBottom: 12, borderRadius: 20, marginHorizontal: 16, marginTop: 12, borderWidth: 1, borderColor: '#E5E7EB', shadowColor: '#111827', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.06, shadowRadius: 16, elevation: 3 },
+  imageSection: { alignItems: 'center', paddingVertical: 24, backgroundColor: '#FFFFFF', marginBottom: 12, borderRadius: 20, marginHorizontal: 16, marginTop: 12, borderWidth: 1, borderColor: '#EAE5E1', shadowColor: '#111827', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.06, shadowRadius: 16, elevation: 3 },
   profileImage: { width: 100, height: 100, borderRadius: 50, marginBottom: 12 },
   profileImagePlaceholder: {
     width: 100, height: 100, borderRadius: 50, backgroundColor: COLORS.primary,
     justifyContent: 'center', alignItems: 'center', marginBottom: 12,
   },
   profileInitial: { fontSize: 40, fontWeight: 'bold', color: '#FFFFFF' },
-  changePhotoButton: { paddingHorizontal: 20, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: COLORS.primary, backgroundColor: '#FFF0E6' },
+  changePhotoButton: { paddingHorizontal: 20, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: COLORS.primary, backgroundColor: '#FFF1E7' },
   changePhotoText: { color: COLORS.primary, fontWeight: '700', fontSize: 14 },
 
   // Section card
   sectionCard: {
     backgroundColor: '#FFFFFF', marginHorizontal: 16, borderRadius: 20, padding: 20, marginBottom: 12,
-    borderWidth: 1, borderColor: '#E5E7EB', shadowColor: '#111827', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.06, shadowRadius: 16, elevation: 3,
+    borderWidth: 1, borderColor: '#EAE5E1', shadowColor: '#111827', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.06, shadowRadius: 16, elevation: 3,
   },
-  sectionLabel: { fontSize: 16, fontWeight: '700', color: '#1F2937', marginBottom: 14 },
+  sectionLabel: { fontSize: 17, fontFamily: FONT.bold, color: '#1F2937', marginBottom: 14 },
   sectionSubtitle: { fontSize: 13, color: '#6B7280', marginBottom: 12 },
 
   // Readonly
@@ -524,13 +523,13 @@ const st = StyleSheet.create({
   inputGroup: { marginBottom: 14 },
   label: { fontSize: 14, fontWeight: '600', color: '#374151', marginBottom: 6 },
   input: {
-    backgroundColor: '#F9FAFB', borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 14,
+    backgroundColor: '#F9FAFB', borderWidth: 1, borderColor: '#EAE5E1', borderRadius: 14,
     paddingHorizontal: 16, paddingVertical: 12, fontSize: 16, color: '#1F2937',
   },
   suggestionsDropdown: {
     marginTop: 6,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: '#EAE5E1',
     borderRadius: 12,
     backgroundColor: '#FFFFFF',
     overflow: 'hidden',
@@ -547,7 +546,7 @@ const st = StyleSheet.create({
 
   // Areas
   areasGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  areaChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 14, borderWidth: 1, borderColor: '#E5E7EB', backgroundColor: '#F9FAFB' },
+  areaChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 14, borderWidth: 1, borderColor: '#EAE5E1', backgroundColor: '#F9FAFB' },
   areaChipSelected: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
   areaChipText: { fontSize: 14, color: '#374151', fontWeight: '500' },
   areaChipTextSelected: { color: '#FFFFFF' },

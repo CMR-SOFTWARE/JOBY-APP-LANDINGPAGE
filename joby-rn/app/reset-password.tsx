@@ -196,7 +196,7 @@ export default function ResetPasswordScreen() {
   if (!ready) {
     return (
       <View style={styles.container}>
-        <ActivityIndicator size="large" color="#FF7A22" />
+        <ActivityIndicator size="large" color="#C2410C" />
         <Text style={styles.subtitle}>Verificando enlace...</Text>
       </View>
     );
@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
   input: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: '#EAE5E1',
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -305,12 +305,12 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-end',
   },
   passwordToggleText: {
-    color: '#FF7A22',
+    color: '#C2410C',
     fontSize: 13,
     fontWeight: '600',
   },
   button: {
-    backgroundColor: '#FF7A22',
+    backgroundColor: '#C2410C',
     borderRadius: 10,
     paddingVertical: 14,
     alignItems: 'center',

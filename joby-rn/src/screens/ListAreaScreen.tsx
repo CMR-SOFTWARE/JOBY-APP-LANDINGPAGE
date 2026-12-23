@@ -1,13 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  FlatList,
-  StatusBar,
-} from 'react-native';
-import { useRouter } from 'expo-router';
+import React, { useEffect, useMemo, useState } from 'react';
+import { FlatList, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { PressableScale } from '../components/ui/PressableScale';
 import { SkeletonRows } from '../components/ui/Skeleton';
 import { Entrance } from '../components/ui/Entrance';
@@ -16,13 +9,23 @@ import { AreaTile } from '../components/ui/AreaTile';
 import { AreaModel } from '../models/AreaModel';
 import { AreaService } from '../services/areaService';
 import { locationStore } from '../stores/locationStore';
-import { COLORS } from '../utils/constants';
-import { BackButton } from '../components/ui/BackButton';
+import { ScreenHeader } from '../components/ui/ScreenHeader';
+import { SearchField } from '../components/ui/SearchField';
+import { C, GRADIENT, RADIUS, SHADOW } from '../constants/design';
+
+const plain = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
 const ListAreaScreen: React.FC = () => {
   const router = useRouter();
   const [areas, setAreas] = useState<AreaModel[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const { buscar } = useLocalSearchParams<{ buscar?: string }>();
+
+  // El buscador de la landing llega con el rubro ya escrito.
+  useEffect(() => {
+    if (typeof buscar === 'string') setSearch(buscar);
+  }, [buscar]);
 
   useEffect(() => {
     const unsubscribe = AreaService.getAreas((loadedAreas) => {
@@ -45,44 +48,37 @@ const ListAreaScreen: React.FC = () => {
     });
   };
 
-
-  const renderAreaItem = ({ item }: { item: AreaModel }) => (
-    <PressableScale style={styles.areaCard} onPress={() => handleAreaPress(item)}>
-      <AreaTile name={item.name} imageUrl={item.imageUrl} size={56} round style={styles.areaImage} />
-      <View style={styles.areaInfo}>
-        <Text style={styles.areaName}>{item.name}</Text>
-        {item.description ? (
-          <Text style={styles.areaDescription} numberOfLines={2}>
-            {item.description}
-          </Text>
-        ) : null}
-      </View>
-      <Icon name="chevron-right" size={24} color="#9CA3AF" style={styles.arrowIcon} />
-    </PressableScale>
-  );
+  const visibleAreas = useMemo(() => {
+    const query = plain(search);
+    return query ? areas.filter((a) => plain(a.name).includes(query)) : areas;
+  }, [areas, search]);
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
-
-      <View style={styles.header}>
-        <BackButton fallback="/client/home" />
-        <Text style={styles.headerTitle}>Rubros</Text>
-        <View style={styles.placeholder} />
-      </View>
+      <StatusBar barStyle="light-content" backgroundColor={GRADIENT.header[0]} />
+      <ScreenHeader title="Rubros" fallback="/client/home" />
 
       <Entrance style={styles.list}>
+        <SearchField value={search} onChangeText={setSearch} placeholder="Buscar un rubro..." />
         <FlatList
-          data={areas}
-          renderItem={renderAreaItem}
+          data={visibleAreas}
+          renderItem={({ item }) => (
+            <PressableScale style={styles.card} onPress={() => handleAreaPress(item)}>
+              <AreaTile name={item.name} imageUrl={item.imageUrl} size={52} />
+              <View style={styles.info}>
+                <Text style={styles.name}>{item.name}</Text>
+                {item.description ? <Text style={styles.description} numberOfLines={2}>{item.description}</Text> : null}
+              </View>
+              <Icon name="chevron-right" size={24} color={C.faint} />
+            </PressableScale>
+          )}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
+          keyboardShouldPersistTaps="handled"
           initialNumToRender={10}
           windowSize={7}
           ListEmptyComponent={isLoading ? <SkeletonRows count={8} /> : (
-            <View style={styles.emptyContainer}>
-              <Text style={styles.emptyText}>No hay rubros disponibles</Text>
-            </View>
+            <Text style={styles.empty}>{search ? 'No hay rubros que coincidan con tu búsqueda.' : 'No hay rubros disponibles.'}</Text>
           )}
         />
       </Entrance>
@@ -91,74 +87,17 @@ const ListAreaScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F8F9FA',
+  container: { flex: 1, backgroundColor: C.background },
+  list: { flex: 1, width: '100%', maxWidth: 760, alignSelf: 'center' },
+  listContent: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 32 },
+  card: {
+    minHeight: 80, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, marginBottom: 10,
+    borderRadius: RADIUS.card, backgroundColor: C.surface, ...SHADOW.card,
   },
-  header: {
-    backgroundColor: COLORS.primary,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 60,
-    paddingBottom: 20,
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-  },
-  placeholder: { width: 44 },
-  list: {
-    flex: 1,
-  },
-  listContent: {
-    padding: 16,
-  },
-  areaCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    padding: 16,
-    marginBottom: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 12,
-    elevation: 2,
-  },
-  areaImage: {
-    marginRight: 16,
-  },
-  areaInfo: {
-    flex: 1,
-  },
-  areaName: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#1F2937',
-  },
-  areaDescription: {
-    marginTop: 4,
-    fontSize: 14,
-    color: '#6B7280',
-    lineHeight: 20,
-  },
-  arrowIcon: {
-    marginLeft: 8,
-  },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingTop: 60,
-  },
-  emptyText: {
-    fontSize: 16,
-    color: '#6B7280',
-  },
+  info: { flex: 1, gap: 3 },
+  name: { fontSize: 16, fontWeight: '700', color: C.ink },
+  description: { fontSize: 14, lineHeight: 20, color: C.muted },
+  empty: { paddingTop: 48, fontSize: 16, color: C.muted, textAlign: 'center' },
 });
 
 export default ListAreaScreen;

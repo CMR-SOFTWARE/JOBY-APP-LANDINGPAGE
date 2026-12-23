@@ -35,7 +35,7 @@ import { SUPPORT_PHONE } from '../constants/contact';
 import { COLORS } from '../utils/constants';
 import { NotificationService } from '../services/notificationService';
 import { getClientNames, listMinorClients, setClientMinor, type DisabledClient } from '../services/adminService';
-import { BackButton } from '../components/ui/BackButton';
+import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { Icon } from '../components/ui/Icon';
 import { listReports, setReportStatus, type Report } from '../services/safetyService';
 import { MinorBadge, MinorsPanel, type Minor } from './admin/MinorsPanel';
@@ -156,7 +156,7 @@ const HomeAdminScreen: React.FC = () => {
       const hasAccess = await AuthServiceFlutter.checkAdminAccess();
       if (!hasAccess) {
         if (!cancelled) {
-          Alert.alert('Acceso Denegado', 'No tienes permisos de administrador', [
+          Alert.alert('Acceso Denegado', 'No tenés permisos de administrador', [
             { text: 'OK', onPress: () => router.replace('/client/home') },
           ]);
         }
@@ -777,7 +777,7 @@ const HomeAdminScreen: React.FC = () => {
                 <Image source={{ uri: w.imageUrl }} style={s.cardAvatarSm} />
               ) : (
                 <View style={[s.cardAvatarSm, s.cardAvatarPlaceholder]}>
-                  <Text style={{ fontSize: 14, color: '#FF7A22', fontWeight: 'bold' }}>{w.name?.charAt(0)}</Text>
+                  <Text style={{ fontSize: 14, color: '#C2410C', fontWeight: 'bold' }}>{w.name?.charAt(0)}</Text>
                 </View>
               )}
               <View style={s.cardInfo}>
@@ -821,7 +821,7 @@ const HomeAdminScreen: React.FC = () => {
         {areas.map((a) => (
           <View key={a.id} style={s.card}>
             <View style={s.cardRow}>
-              <View style={[s.cardAvatarSm, { backgroundColor: '#E5E7EB' }]} />
+              <View style={[s.cardAvatarSm, { backgroundColor: '#EAE5E1' }]} />
               <View style={s.cardInfo}>
                 <Text style={s.cardName}>{a.name}</Text>
                 {a.description ? <Text style={s.cardSub}>{a.description}</Text> : null}
@@ -853,7 +853,7 @@ const HomeAdminScreen: React.FC = () => {
               {ad.imageUrl ? (
                 <Image source={{ uri: ad.imageUrl }} style={s.adThumb} />
               ) : (
-                <View style={[s.adThumb, { backgroundColor: '#E5E7EB' }]} />
+                <View style={[s.adThumb, { backgroundColor: '#EAE5E1' }]} />
               )}
               <View style={s.cardInfo}>
                 <Text style={s.cardName}>{ad.name}</Text>
@@ -1026,14 +1026,17 @@ const HomeAdminScreen: React.FC = () => {
   return (
     <View style={s.container}>
       <StatusBar barStyle="light-content" backgroundColor="#FFFFFF" />
-      <View style={s.header}>
-        <BackButton onPress={() => router.replace('/')} />
-        <Text style={s.headerTitle} numberOfLines={1}>Administración</Text>
-        <TouchableOpacity onPress={handleLogout} style={s.logoutBtn} accessibilityRole="button">
-          <Icon name="logout" size={20} color="#FFFFFF" />
-          <Text style={s.logoutText}>Salir</Text>
-        </TouchableOpacity>
-      </View>
+      <ScreenHeader
+        title="Administración"
+        onBack={() => router.replace('/')}
+        style={s.header}
+        right={
+          <TouchableOpacity onPress={handleLogout} style={s.logoutBtn} accessibilityRole="button">
+            <Icon name="logout" size={20} color="#FFFFFF" />
+            <Text style={s.logoutText}>Salir</Text>
+          </TouchableOpacity>
+        }
+      />
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.tabsBar}>
         {TABS.map((tab, idx) => (
@@ -1137,9 +1140,9 @@ const HomeAdminScreen: React.FC = () => {
                 <Text style={s.modalTitle}>{isEditMode ? 'Editar Trabajador' : 'Detalle del Trabajador'}</Text>
                 <TouchableOpacity
                   onPress={() => setIsEditMode(!isEditMode)}
-                  style={{ backgroundColor: isEditMode ? '#E5E7EB' : '#FFFFFF', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 }}
+                  style={{ backgroundColor: isEditMode ? '#EAE5E1' : '#FFFFFF', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 }}
                 >
-                  <Text style={{ color: isEditMode ? '#1F2937' : '#FF7A22', fontWeight: '600' }}>{isEditMode ? 'Cancelar' : 'Editar'}</Text>
+                  <Text style={{ color: isEditMode ? '#1F2937' : '#C2410C', fontWeight: '600' }}>{isEditMode ? 'Cancelar' : 'Editar'}</Text>
                 </TouchableOpacity>
               </View>
 
@@ -1155,7 +1158,7 @@ const HomeAdminScreen: React.FC = () => {
                 </View>
               ) : (
                 <View style={[s.modalImageWrap, { backgroundColor: '#FFFFFF', justifyContent: 'center', alignItems: 'center' }]}>
-                  <Text style={{ fontSize: 50, color: '#FF7A22', fontWeight: 'bold' }}>{selectedWorker?.name?.charAt(0)}</Text>
+                  <Text style={{ fontSize: 50, color: '#C2410C', fontWeight: 'bold' }}>{selectedWorker?.name?.charAt(0)}</Text>
                 </View>
               )}
 
@@ -1212,7 +1215,7 @@ const HomeAdminScreen: React.FC = () => {
                             flexDirection: 'row', alignItems: 'center', paddingVertical: 8,
                             paddingHorizontal: 12, borderRadius: 8, marginBottom: 4,
                             backgroundColor: selected ? '#FFF3E8' : '#F3F4F6',
-                            borderWidth: 1, borderColor: selected ? COLORS.primary : '#E5E7EB',
+                            borderWidth: 1, borderColor: selected ? COLORS.primary : '#EAE5E1',
                           }}
                           onPress={() =>
                             setEditAreaIds((prev) =>
@@ -1464,13 +1467,9 @@ const HomeAdminScreen: React.FC = () => {
 };
 
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8F9FA' },
+  container: { flex: 1, backgroundColor: '#F8F6F4' },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  header: {
-    backgroundColor: COLORS.primary, flexDirection: 'row', justifyContent: 'space-between',
-    alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 50, paddingBottom: 16,
-  },
-  headerTitle: { flex: 1, fontSize: 20, fontWeight: 'bold', color: '#FFFFFF' },
+  header: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
   logoutBtn: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
   logoutText: { fontSize: 15, fontWeight: '600', color: '#FFFFFF' },
   tabsBar: { backgroundColor: '#FFFFFF', maxHeight: 48 },
@@ -1528,7 +1527,7 @@ const s = StyleSheet.create({
   statsCardLarge: { backgroundColor: '#FFFFFF', borderRadius: 24, padding: 20, marginBottom: 14, elevation: 2, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
   statsCardTitle: { fontSize: 17, fontWeight: 'bold', color: '#1F2937' },
   statsCardSub: { fontSize: 13, color: '#6B7280', marginTop: 4 },
-  statBox: { flex: 1, backgroundColor: '#F8F9FA', borderRadius: 24, padding: 16, alignItems: 'center' },
+  statBox: { flex: 1, backgroundColor: '#F8F6F4', borderRadius: 24, padding: 16, alignItems: 'center' },
   statBoxNumber: { fontSize: 24, fontWeight: 'bold', color: '#1F2937' },
   statBoxLabel: { fontSize: 11, color: '#6B7280', marginTop: 4 },
   cityRow: { flexDirection: 'row', alignItems: 'center', marginTop: 14 },
@@ -1541,7 +1540,7 @@ const s = StyleSheet.create({
   // Puntos
   pointsStatsRow: { flexDirection: 'row', gap: 10, marginBottom: 14 },
   pointsStat: { flex: 1, borderRadius: 24, padding: 16, alignItems: 'center' },
-  pointsStatNumber: { fontSize: 22, fontWeight: 'bold', color: '#FF7A22' },
+  pointsStatNumber: { fontSize: 22, fontWeight: 'bold', color: '#C2410C' },
   pointsStatLabel: { fontSize: 11, color: 'rgba(255,122,34,0.8)', marginTop: 4 },
   rankToggle: { flexDirection: 'row', backgroundColor: '#F3F4F6', borderRadius: 24, padding: 4, marginBottom: 14 },
   rankToggleBtn: { flex: 1, paddingVertical: 10, borderRadius: 24, alignItems: 'center' },
@@ -1560,7 +1559,7 @@ const s = StyleSheet.create({
   // Edit inputs
   editLabel: { fontSize: 13, fontWeight: '600', color: '#6B7280', marginBottom: 4, marginTop: 10 },
   editInput: {
-    borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 24,
+    borderWidth: 1, borderColor: '#EAE5E1', borderRadius: 24,
     paddingHorizontal: 16, paddingVertical: 10, fontSize: 15, color: '#1F2937',
     backgroundColor: '#F9FAFB', marginBottom: 4,
   },

@@ -1,21 +1,38 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import {
-  View,
-  Text,
-  StyleSheet,
-  StatusBar,
-  ScrollView,
-  Modal,
-  Linking,
-} from 'react-native';
+import { Linking, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { PressableScale } from '../src/components/ui/PressableScale';
+import { ActionButton } from '../src/components/ui/ActionButton';
 import { Entrance } from '../src/components/ui/Entrance';
-import { Icon } from '../src/components/ui/Icon';
 import { HelpButton } from '../src/components/ui/HelpButton';
+import { Icon, type IconName } from '../src/components/ui/Icon';
+import { PressableScale } from '../src/components/ui/PressableScale';
+import { Sheet } from '../src/components/ui/Sheet';
+import { C, FONT, GRADIENT, GRADIENT_DIRECTION, RADIUS, SHADOW } from '../src/constants/design';
+
+const BENEFITS: [IconName, string][] = [
+  ['map-marker-check-outline', 'Trabajadores de tu localidad'],
+  ['shield-check-outline', 'Revisamos cada solicitud antes de publicarla'],
+  ['message-text-outline', 'Contacto directo, sin intermediarios'],
+];
+
+function RoleCard({ dark = false, icon, title, text, onPress }: { dark?: boolean; icon: IconName; title: string; text: string; onPress: () => void }) {
+  return (
+    <PressableScale style={[styles.role, dark && styles.roleDark]} onPress={onPress} accessibilityLabel={`${title}. ${text}`}>
+      {dark ? <LinearGradient colors={GRADIENT.dark} {...GRADIENT_DIRECTION} style={StyleSheet.absoluteFill} /> : null}
+      <View style={[styles.roleIcon, dark && styles.roleIconDark]}>
+        <Icon name={icon} size={30} color={dark ? '#FFB27F' : C.action} />
+      </View>
+      <View style={styles.roleCopy}>
+        <Text style={[styles.roleTitle, dark && styles.onDark]}>{title}</Text>
+        <Text style={[styles.roleText, dark && styles.onDarkSoft]}>{text}</Text>
+      </View>
+      <Icon name="arrow-right" size={22} color={dark ? '#FFB27F' : C.action} />
+    </PressableScale>
+  );
+}
 
 export default function IndexScreen() {
   const router = useRouter();
@@ -48,344 +65,101 @@ export default function IndexScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F5F3EF" />
-      <ScrollView
-        contentContainerStyle={[
-          styles.gradient,
-          { paddingTop: insets.top + 28, paddingBottom: insets.bottom + 16 },
-        ]}
-      >
-        <View style={styles.contentCard}>
-          <Entrance index={0} style={styles.brandHeader}>
-            <LinearGradient
-              colors={['#F4A261', '#FF7A2F']}
-              start={{ x: 0.1, y: 0 }}
-              end={{ x: 0.9, y: 1 }}
-              style={styles.brandLogoWrap}
-            >
-              <Image
-                source={require('../assets/images/logo-transparent.png')}
-                style={styles.brandLogo}
-                contentFit="contain"
-              />
-            </LinearGradient>
-            <Text style={styles.welcomeText}>Bienvenido a la plataforma</Text>
-            <Text style={styles.questionText}>¿Cómo querés usar JOBY?</Text>
+      <StatusBar barStyle="light-content" backgroundColor={GRADIENT.header[0]} />
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}>
+        <LinearGradient colors={GRADIENT.header} {...GRADIENT_DIRECTION} style={[styles.hero, { paddingTop: insets.top + 32 }]}>
+          <Entrance style={styles.heroContent}>
+            <Image
+              source={require('../assets/images/logo-transparent.png')}
+              style={styles.logo}
+              contentFit="contain"
+              accessibilityLabel="Joby"
+            />
+            <Text style={styles.question} accessibilityRole="header" aria-level={1}>¿Cómo querés usar Joby?</Text>
+          </Entrance>
+        </LinearGradient>
+
+        <View style={styles.column}>
+          <Entrance index={1}>
+            <RoleCard
+              icon="account-search-outline"
+              title="Soy cliente"
+              text="Necesito contratar un servicio"
+              onPress={handleClientPress}
+            />
+          </Entrance>
+          <Entrance index={2}>
+            <RoleCard
+              dark
+              icon="toolbox-outline"
+              title="Soy trabajador"
+              text="Quiero ofrecer mis servicios"
+              onPress={handleWorkerPress}
+            />
+          </Entrance>
+          <Entrance index={3}>
+            <ActionButton label="Mirar como invitado" icon="eye-outline" variant="secondary" onPress={() => router.push('/client/home')} />
           </Entrance>
 
-          <Entrance index={2} style={styles.optionsContainer}>
-            <PressableScale style={[styles.optionCard, styles.clientCard]} onPress={handleClientPress}>
-              <View style={[styles.optionIconWrapper, styles.clientIconWrapper]}>
-                <Icon name="account-search-outline" size={28} color="#C2410C" />
+          <Entrance index={4} style={styles.benefits}>
+            {BENEFITS.map(([icon, text]) => (
+              <View key={text} style={styles.benefit}>
+                <Icon name={icon} size={22} color={C.action} />
+                <Text style={styles.benefitText}>{text}</Text>
               </View>
-              <View style={styles.optionCopy}>
-                <Text style={styles.optionTitle}>Soy Cliente</Text>
-                <Text style={styles.optionSubtitle}>Necesito contratar servicios para el hogar u oficina</Text>
-                <Text style={[styles.optionAction, styles.clientAction]}>Comenzar <Icon name="arrow-right" size={16} color="#C2410C" /></Text>
-              </View>
-            </PressableScale>
-
-            <PressableScale style={[styles.optionCard, styles.workerCard]} onPress={handleWorkerPress}>
-              <View style={[styles.optionIconWrapper, styles.workerIconWrapper]}>
-                <Icon name="toolbox-outline" size={28} color="#2563EB" />
-              </View>
-              <View style={styles.optionCopy}>
-                <Text style={styles.optionTitle}>Soy Trabajador</Text>
-                <Text style={styles.optionSubtitle}>Ofrezco mis servicios profesionales</Text>
-                <Text style={[styles.optionAction, styles.workerAction]}>Comenzar <Icon name="arrow-right" size={16} color="#2563EB" /></Text>
-              </View>
-            </PressableScale>
-
-            <PressableScale style={styles.guestButton} onPress={() => router.push('/client/home')}>
-              <Icon name="eye-outline" size={22} color="#C2410C" />
-              <Text style={styles.guestText}>Mirar como invitado</Text>
-            </PressableScale>
+            ))}
           </Entrance>
 
-          <Entrance index={4} style={styles.featuresList}>
-            <View style={styles.featureRow}>
-              <Icon name="check" size={18} color="#C2410C" style={styles.featureBullet} />
-              <Text style={styles.featureText}>Publicá o encontrá trabajos de forma rápida</Text>
-            </View>
-            <View style={styles.featureRow}>
-              <Icon name="check" size={18} color="#C2410C" style={styles.featureBullet} />
-              <Text style={styles.featureText}>Conectá con personas según tus necesidades</Text>
-            </View>
-            <View style={styles.featureRow}>
-              <Icon name="check" size={18} color="#C2410C" style={styles.featureBullet} />
-              <Text style={styles.featureText}>Gestioná tus servicios en un solo lugar</Text>
-            </View>
-          </Entrance>
-
-          <HelpButton label="Ayuda, seguridad y cuenta" onPress={() => router.push('/seguridad')} style={styles.safetyLink} />
-
-          <Text style={styles.developerFooter}>
-            Desarrollado por{' '}
-            <Text style={styles.developerLink} onPress={handleOpenCmr}>
-              CMR
-            </Text>
-          </Text>
-        </View>
-      </ScrollView>
-
-      {/* Modal Trabajador */}
-      <Modal
-        visible={showWorkerDialog}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowWorkerDialog(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Soy trabajador</Text>
-            <Text style={styles.modalSubtitle}>¿Ya tenés cuenta en Joby?</Text>
-
-            <View style={styles.modalButtons}>
-              <PressableScale style={styles.modalLoginButton} onPress={handleWorkerLogin}>
-                <Text style={styles.modalLoginText}>Ya tengo cuenta</Text>
-              </PressableScale>
-
-              <PressableScale style={styles.modalRegisterButton} onPress={handleWorkerRegister}>
-                <Text style={styles.modalRegisterText}>Quiero registrarme</Text>
-              </PressableScale>
-            </View>
-
-            <PressableScale onPress={() => setShowWorkerDialog(false)} style={styles.modalCancel}>
-              <Text style={styles.modalCancelText}>Cancelar</Text>
+          <View style={styles.footer}>
+            <HelpButton label="Ayuda, seguridad y cuenta" onPress={() => router.push('/seguridad')} />
+            <PressableScale onPress={handleOpenCmr} accessibilityRole="link" style={styles.developer}>
+              <Text style={styles.developerText}>
+                Desarrollado por <Text style={styles.developerLink}>CMR</Text>
+              </Text>
             </PressableScale>
           </View>
         </View>
-      </Modal>
+      </ScrollView>
+
+      <Sheet
+        visible={showWorkerDialog}
+        onClose={() => setShowWorkerDialog(false)}
+        icon="toolbox-outline"
+        title="Soy trabajador"
+        text="¿Ya tenés cuenta en Joby?"
+      >
+        <ActionButton label="Quiero registrarme" onPress={handleWorkerRegister} />
+        <ActionButton label="Ya tengo cuenta" variant="secondary" onPress={handleWorkerLogin} />
+        <ActionButton label="Cancelar" variant="plain" onPress={() => setShowWorkerDialog(false)} />
+      </Sheet>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F5F3EF',
+  container: { flex: 1, backgroundColor: C.background },
+  hero: { paddingHorizontal: 24, paddingBottom: 84, borderBottomLeftRadius: 40, borderBottomRightRadius: 40 },
+  heroContent: { alignItems: 'center', gap: 18 },
+  logo: { width: 224, height: 92 },
+  question: { fontSize: 28, lineHeight: 35, fontFamily: FONT.extraBold, color: '#FFFFFF', textAlign: 'center', maxWidth: 320 },
+  column: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: 16, marginTop: -52, gap: 14 },
+  role: {
+    minHeight: 104, flexDirection: 'row', alignItems: 'center', gap: 16, padding: 18,
+    borderRadius: 24, backgroundColor: C.surface, overflow: 'hidden', ...SHADOW.floating,
   },
-  gradient: {
-    flexGrow: 1,
-    alignItems: 'center',
-    paddingHorizontal: 18,
-  },
-  contentCard: {
-    width: '100%',
-    maxWidth: 460,
-    alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 0,
-  },
-  brandHeader: {
-    alignItems: 'center',
-    marginBottom: 24,
-  },
-  brandLogoWrap: {
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 20,
-    marginBottom: 6,
-    borderWidth: 1,
-    borderColor: '#FF7A00',
-  },
-  brandLogo: {
-    width: 210,
-    height: 86,
-  },
-  welcomeText: {
-    fontSize: 16,
-    fontWeight: '400',
-    color: '#374151',
-    marginBottom: 16,
-  },
-  questionText: {
-    fontSize: 30,
-    fontWeight: '700',
-    color: '#111827',
-    marginBottom: 2,
-    textAlign: 'center',
-  },
-  optionsContainer: {
-    width: '100%',
-    gap: 14,
-  },
-  optionCard: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    padding: 18,
-    borderRadius: 16,
-    borderWidth: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  clientCard: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#F5C89B',
-  },
-  workerCard: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#BDD2F9',
-  },
-  guestButton: {
-    minHeight: 52,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    borderRadius: 26,
-    borderWidth: 1,
-    borderColor: '#C2410C',
-  },
-  guestText: { fontSize: 16, fontWeight: '600', color: '#C2410C' },
-  optionIconWrapper: {
-    width: 50,
-    height: 50,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 12,
-  },
-  clientIconWrapper: {
-    backgroundColor: '#FFF2E2',
-  },
-  workerIconWrapper: {
-    backgroundColor: '#E8F0FF',
-  },
-  optionCopy: {
-    flex: 1,
-  },
-  optionTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#111827',
-    marginBottom: 6,
-  },
-  optionSubtitle: {
-    fontSize: 14,
-    color: '#374151',
-    marginBottom: 10,
-  },
-  optionAction: {
-    fontSize: 16,
-    fontWeight: '500',
-  },
-  clientAction: {
-    color: '#C2410C',
-  },
-  workerAction: {
-    color: '#2563EB',
-  },
-  featuresList: {
-    width: '100%',
-    marginTop: 18,
-    paddingHorizontal: 4,
-    gap: 8,
-  },
-  featureRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  featureBullet: {
-    marginRight: 10,
-  },
-  featureText: {
-    fontSize: 14,
-    color: '#1F2937',
-    fontWeight: '400',
-  },
-  safetyLink: {
-    marginTop: 20,
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-  },
-  developerFooter: {
-    marginTop: 8,
-    marginBottom: 24,
-    textAlign: 'center',
-    fontSize: 13,
-    color: '#6B7280',
-    fontWeight: '400',
-  },
-  developerLink: {
-    fontSize: 13,
-    color: '#F97316',
-    fontWeight: '600',
-    textDecorationLine: 'underline',
-  },
-  // Modal
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 24,
-  },
-  modalContent: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    padding: 24,
-    width: '100%',
-    maxWidth: 380,
-    alignItems: 'center',
-  },
-  modalTitle: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: '#1F2937',
-    marginBottom: 8,
-  },
-  modalSubtitle: {
-    fontSize: 16,
-    color: '#6B7280',
-    marginBottom: 24,
-  },
-  modalButtons: {
-    alignSelf: 'stretch',
-    gap: 12,
-    marginBottom: 8,
-  },
-  modalLoginButton: {
-    backgroundColor: '#C2410C',
-    minHeight: 52,
-    borderRadius: 26,
-    paddingHorizontal: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalLoginText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  modalRegisterButton: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#C2410C',
-    minHeight: 52,
-    borderRadius: 26,
-    paddingHorizontal: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalRegisterText: {
-    color: '#C2410C',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  modalCancel: {
-    minHeight: 44,
-    paddingHorizontal: 24,
-    justifyContent: 'center',
-  },
-  modalCancelText: {
-    fontSize: 16,
-    color: '#6B7280',
-    fontWeight: '500',
-  },
+  roleDark: { backgroundColor: C.ink },
+  roleIcon: { width: 60, height: 60, borderRadius: 20, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center' },
+  roleIconDark: { backgroundColor: 'rgba(255,178,127,0.14)' },
+  roleCopy: { flex: 1, gap: 4 },
+  roleTitle: { fontSize: 19, fontFamily: FONT.bold, color: C.ink },
+  roleText: { fontSize: 15, lineHeight: 21, color: C.muted },
+  onDark: { color: '#FFFFFF' },
+  onDarkSoft: { color: '#D9CFC9' },
+  benefits: { marginTop: 10, padding: 18, gap: 14, borderRadius: RADIUS.card, backgroundColor: '#F1EDEA' },
+  benefit: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  benefitText: { flex: 1, fontSize: 15, lineHeight: 21, color: C.text },
+  footer: { alignItems: 'center', marginTop: 4 },
+  developer: { minHeight: 44, justifyContent: 'center' },
+  developerText: { fontSize: 13, color: C.muted },
+  developerLink: { color: C.action, fontWeight: '700' },
 });

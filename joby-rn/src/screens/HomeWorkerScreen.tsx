@@ -8,7 +8,6 @@ import {
   StatusBar,
   Alert,
   ActivityIndicator,
-  Modal,
   Platform,
   AppState,
   type AppStateStatus,
@@ -31,7 +30,13 @@ import SeccionPremium from '../components/SeccionPremium';
 import { PREMIUM_ENABLED } from '../constants/features';
 import { syncPremiumExpiryWithGooglePlay } from '../services/playBillingService';
 import { AGE_GATE_ROUTE, isAdultConfirmed } from '../auth/clientProfile';
-import { BackButton } from '../components/ui/BackButton';
+import { ActionButton } from '../components/ui/ActionButton';
+import { FONT } from '../constants/design';
+import { haptics } from '../utils/haptics';
+import { LiveDot } from '../components/ui/LiveDot';
+import { Rating } from '../components/ui/Rating';
+import { ScreenHeader } from '../components/ui/ScreenHeader';
+import { Sheet } from '../components/ui/Sheet';
 import { HelpButton } from '../components/ui/HelpButton';
 
 interface WorkerData {
@@ -260,6 +265,7 @@ const HomeWorkerScreen: React.FC = () => {
       worker.workerId, statusMap[newStatus]
     );
     if (ok) {
+      haptics.success();
       setWorker({ ...worker, availability: newStatus });
       return;
     }
@@ -295,24 +301,27 @@ const HomeWorkerScreen: React.FC = () => {
   if (isLoading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#FF7A22" />
+        <ActivityIndicator size="large" color="#C2410C" />
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F6F7F9" translucent />
-      <LinearGradient colors={['#F6F7F9', '#EDF1F5']} style={styles.gradient}>
+      <StatusBar barStyle="light-content" backgroundColor="#F8F6F4" translucent />
+      <LinearGradient colors={['#F8F6F4', '#F8F6F4']} style={styles.gradient}>
         <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false}>
           {/* Header */}
-          <View style={styles.header}>
-            <BackButton tone="light" onPress={() => router.replace('/')} />
-            <Text style={styles.headerTitle}>Plataforma Trabajadores</Text>
-            <TouchableOpacity onPress={handleLogout} style={styles.logoutBtn}>
-              <Text style={styles.logoutText}>Salir</Text>
-            </TouchableOpacity>
-          </View>
+          <ScreenHeader
+            title="Mi panel"
+            onBack={() => router.replace('/')}
+            style={styles.header}
+            right={
+              <PressableScale onPress={handleLogout} style={styles.logoutBtn}>
+                <Text style={styles.logoutText}>Salir</Text>
+              </PressableScale>
+            }
+          />
 
           {/* Worker Card */}
           <View style={styles.workerCard}>
@@ -338,14 +347,11 @@ const HomeWorkerScreen: React.FC = () => {
                   )}
                 </View>
                 <View style={[styles.statusBadge, { borderColor: availColor }]}>
-                  <View style={[styles.statusDot, { backgroundColor: availColor }]} />
+                  <LiveDot color={availColor} live={isConnected} />
                   <Text style={[styles.statusText, { color: availColor }]}>{availLabel}</Text>
                 </View>
               </View>
-              <View style={styles.ratingBadge}>
-                <Icon name="star" size={22} color="#F59E0B" />
-                <Text style={styles.ratingValue}>{worker?.rating?.toFixed(1)}</Text>
-              </View>
+              <Rating value={worker?.rating ?? 0} empty="Sin opiniones" />
             </View>
           </View>
 
@@ -353,7 +359,7 @@ const HomeWorkerScreen: React.FC = () => {
           <View style={styles.pointsCard}>
             <View style={styles.pointsRow}>
               <View style={styles.pointsLeft}>
-                <Text style={styles.pointsLabel}>Tus Puntos</Text>
+                <Text style={styles.pointsLabel}>Tus puntos</Text>
                 <Text style={styles.pointsNumber}>{points.totalPoints}</Text>
               </View>
               <View style={styles.pointsDivider} />
@@ -376,7 +382,7 @@ const HomeWorkerScreen: React.FC = () => {
                 <Icon name="account-edit-outline" size={24} color="#C2410C" />
               </View>
               <Text style={styles.actionLabel} numberOfLines={2}>
-                Editar Perfil
+                Editar perfil
               </Text>
             </TouchableOpacity>
 
@@ -388,7 +394,7 @@ const HomeWorkerScreen: React.FC = () => {
                 <Icon name="briefcase-outline" size={24} color="#C2410C" />
               </View>
               <Text style={styles.actionLabel} numberOfLines={2}>
-                Mis Rubros
+                Mis rubros
               </Text>
             </TouchableOpacity>
 
@@ -457,45 +463,21 @@ const HomeWorkerScreen: React.FC = () => {
         </ScrollView>
       </LinearGradient>
 
-      <Modal
-        transparent
+      <Sheet
         visible={showLogoutModal}
-        animationType="fade"
-        onRequestClose={() => setShowLogoutModal(false)}
+        onClose={() => setShowLogoutModal(false)}
+        icon="logout"
+        title="Cerrar sesión"
+        text="Vas a tener que ingresar de nuevo para ver tu panel."
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Cerrar sesión</Text>
-            <Text style={styles.modalMessage}>¿Estás seguro que deseas cerrar sesión?</Text>
-            <View style={styles.modalActions}>
-              <TouchableOpacity
-                style={[styles.modalButton, styles.modalCancelButton]}
-                onPress={() => setShowLogoutModal(false)}
-                disabled={isLoggingOut}
-              >
-                <Text style={styles.modalCancelText}>Cancelar</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.modalButton, styles.modalConfirmButton]}
-                onPress={confirmLogout}
-                disabled={isLoggingOut}
-              >
-                {isLoggingOut ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : (
-                  <Text style={styles.modalConfirmText}>Cerrar sesión</Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+        <ActionButton label={isLoggingOut ? 'Cerrando...' : 'Cerrar sesión'} loading={isLoggingOut} onPress={confirmLogout} />
+        <ActionButton label="Cancelar" variant="plain" disabled={isLoggingOut} onPress={() => setShowLogoutModal(false)} />
+      </Sheet>
 
       {/* Bottom availability bar — padding inferior = barra de navegación / gestos del sistema */}
       <View
         style={[
           styles.bottomBar,
-          { borderColor: isConnected ? '#10B981' : '#F59E0B' },
           { paddingBottom: 14 + insets.bottom },
         ]}
       >
@@ -508,57 +490,40 @@ const HomeWorkerScreen: React.FC = () => {
             : 'Tocá el botón para conectarte y aparecer en búsquedas.'}
         </Text>
 
-        <TouchableOpacity
-          style={[
-            styles.bottomBarAction,
-            isConnected ? styles.bottomBarActionDisconnect : styles.bottomBarActionConnect,
-            !canToggleAvailability && styles.bottomBarActionDisabled,
-          ]}
-          onPress={toggleAvailability}
+        <ActionButton
+          label={isConnected ? 'Desconectarme' : 'Conectarme'}
+          variant={isConnected ? 'secondary' : 'primary'}
           disabled={!canToggleAvailability}
-        >
-          <Text style={styles.bottomBarActionText}>
-            {isConnected ? 'Desconectarme' : 'Conectarme'}
-          </Text>
-        </TouchableOpacity>
+          onPress={toggleAvailability}
+          style={styles.bottomBarAction}
+        />
       </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F6F7F9' },
+  container: { flex: 1, backgroundColor: '#F8F6F4' },
   gradient: { flex: 1 },
   safetyLink: { minHeight: 48, marginHorizontal: 16, marginTop: 8, alignItems: 'center', justifyContent: 'center' },
-  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F6F7F9' },
-  header: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    gap: 12, paddingHorizontal: 16, paddingTop: 50, paddingBottom: 20,
-  },
-  headerTitle: { flex: 1, fontSize: 20, fontWeight: '700', color: '#111827' },
-  logoutBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    backgroundColor: '#FFFFFF',
-  },
-  logoutText: { fontSize: 12, fontWeight: '600', color: '#6B7280' },
+  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F8F6F4' },
+  header: { paddingBottom: 64, marginBottom: -44 },
+  logoutBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 22, backgroundColor: 'rgba(28,20,16,0.22)' },
+  logoutText: { fontSize: 15, fontWeight: '700', color: '#FFFFFF' },
 
   // Worker card
   workerCard: {
     backgroundColor: '#FFFFFF', marginHorizontal: 16, borderRadius: 20, padding: 16,
-    marginBottom: 12, borderWidth: 1, borderColor: '#E5E7EB', shadowColor: '#111827', shadowOffset: { width: 0, height: 8 },
+    marginBottom: 12, borderWidth: 1, borderColor: '#EAE5E1', shadowColor: '#111827', shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.06, shadowRadius: 16, elevation: 3,
   },
   workerCardRow: { flexDirection: 'row', alignItems: 'center' },
-  avatar: { width: 60, height: 60, borderRadius: 30, marginRight: 14 },
-  avatarPlaceholder: { backgroundColor: '#FFF0E6', justifyContent: 'center', alignItems: 'center' },
-  avatarText: { fontSize: 24, fontWeight: 'bold', color: '#FF7A22' },
+  avatar: { width: 60, height: 60, borderRadius: 20, marginRight: 14 },
+  avatarPlaceholder: { backgroundColor: '#FFF1E7', justifyContent: 'center', alignItems: 'center' },
+  avatarText: { fontSize: 24, fontWeight: 'bold', color: '#C2410C' },
   workerInfo: { flex: 1 },
   nameRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 6 },
-  workerName: { fontSize: 18, fontWeight: 'bold', color: '#1F2937' },
+  workerName: { fontSize: 18, fontFamily: FONT.bold, color: '#1F2937' },
   premiumActivoBadge: {
     backgroundColor: '#FFF7ED',
     borderWidth: 1,
@@ -572,10 +537,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start',
     borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4,
   },
-  statusDot: { width: 8, height: 8, borderRadius: 4, marginRight: 6 },
   statusText: { fontSize: 13, fontWeight: '600' },
-  ratingBadge: { alignItems: 'center' },
-  ratingValue: { fontSize: 14, fontWeight: '600', color: '#F59E0B' },
 
   // Points card
   pointsCard: {
@@ -585,7 +547,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: '#EAE5E1',
     shadowColor: '#111827',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.06,
@@ -596,7 +558,7 @@ const styles = StyleSheet.create({
   pointsLeft: { flex: 1 },
   pointsLabel: { fontSize: 14, color: '#6B7280', marginBottom: 4 },
   pointsNumber: { fontSize: 36, fontWeight: 'bold', color: '#1F2937' },
-  pointsDivider: { width: 1, height: 50, backgroundColor: '#E5E7EB', marginHorizontal: 20 },
+  pointsDivider: { width: 1, height: 50, backgroundColor: '#EAE5E1', marginHorizontal: 20 },
   pointsRight: { flex: 1, alignItems: 'flex-end' },
   streakLabel: { fontSize: 14, color: '#6B7280' },
   streakNumber: { fontSize: 22, fontWeight: 'bold', color: '#1F2937' },
@@ -604,8 +566,8 @@ const styles = StyleSheet.create({
   // Action buttons row (4 accesos)
   actionsRow: {
     flexDirection: 'row',
-    marginHorizontal: 12,
-    gap: 6,
+    marginHorizontal: 16,
+    gap: 10,
     marginBottom: 16,
   },
   actionCard: {
@@ -617,7 +579,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: '#EAE5E1',
     shadowColor: '#111827',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.06,
@@ -628,13 +590,13 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#FFF0E6',
+    backgroundColor: '#FFF1E7',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 6,
   },
   actionIconPremium: { backgroundColor: '#FFF7ED' },
-  actionLabel: { fontSize: 10, fontWeight: '600', color: '#1F2937', textAlign: 'center' },
+  actionLabel: { fontSize: 12, fontWeight: '600', color: '#1F2937', textAlign: 'center' },
   actionLabelPremium: { color: '#C2410C' },
   premiumNuevoBadge: {
     marginTop: 4,
@@ -649,9 +611,9 @@ const styles = StyleSheet.create({
   // Info card
   infoCard: {
     backgroundColor: '#FFFFFF', marginHorizontal: 16, borderRadius: 20, padding: 20,
-    borderWidth: 1, borderColor: '#E5E7EB', shadowColor: '#111827', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.06, shadowRadius: 16, elevation: 3,
+    borderWidth: 1, borderColor: '#EAE5E1', shadowColor: '#111827', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.06, shadowRadius: 16, elevation: 3,
   },
-  infoTitle: { fontSize: 18, fontWeight: 'bold', color: '#1F2937', marginBottom: 16 },
+  infoTitle: { fontSize: 18, fontFamily: FONT.bold, color: '#1F2937', marginBottom: 16 },
   infoRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
   infoIcon: { marginRight: 10, width: 24 },
   infoLabel: { flex: 1, fontSize: 15, color: '#6B7280' },
@@ -661,106 +623,23 @@ const styles = StyleSheet.create({
   bottomBar: {
     position: 'absolute', bottom: 0, left: 0, right: 0,
     backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderTopColor: '#E5E7EB',
+    borderTopWidth: 1,
+    borderTopColor: '#EAE5E1',
     paddingTop: 14,
     alignItems: 'center',
     paddingHorizontal: 16,
     borderTopLeftRadius: 20, borderTopRightRadius: 20,
     shadowColor: '#111827', shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.05, shadowRadius: 12, elevation: 5,
   },
-  bottomBarText: { fontSize: 14, fontWeight: '700' },
+  bottomBarText: { fontSize: 16, fontWeight: '700' },
   bottomBarSubtext: {
     marginTop: 4,
-    fontSize: 12,
+    fontSize: 14,
     color: '#6B7280',
     textAlign: 'center',
   },
-  bottomBarAction: {
-    marginTop: 10,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderWidth: 1,
-    minWidth: 180,
-    alignItems: 'center',
-  },
-  bottomBarActionConnect: {
-    backgroundColor: '#10B981',
-    borderColor: '#10B981',
-  },
-  bottomBarActionDisconnect: {
-    backgroundColor: '#F59E0B',
-    borderColor: '#F59E0B',
-  },
-  bottomBarActionDisabled: {
-    backgroundColor: '#D1D5DB',
-    borderColor: '#D1D5DB',
-  },
-  bottomBarActionText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
-  },
+  bottomBarAction: { marginTop: 12, alignSelf: 'stretch', maxWidth: 480 },
 
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(17, 24, 39, 0.45)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 420,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#111827',
-    marginBottom: 8,
-  },
-  modalMessage: {
-    fontSize: 15,
-    color: '#4B5563',
-    marginBottom: 18,
-  },
-  modalActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: 10,
-  },
-  modalButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  modalCancelButton: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#D1D5DB',
-  },
-  modalConfirmButton: {
-    backgroundColor: '#FF7A22',
-    borderColor: '#FF7A22',
-    minWidth: 120,
-    alignItems: 'center',
-  },
-  modalCancelText: {
-    color: '#374151',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  modalConfirmText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
-  },
 });
 
 export default HomeWorkerScreen;

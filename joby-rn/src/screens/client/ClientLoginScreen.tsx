@@ -62,7 +62,6 @@ const ClientLoginScreen: React.FC = () => {
     haptics.error();
     setErrorMsg(msg);
     setSuccessMsg('');
-    setTimeout(() => setErrorMsg(''), 5000);
   };
 
   const waitForOAuthSession = async (timeoutMs = 10000, intervalMs = 400) => {

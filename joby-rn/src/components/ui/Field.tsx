@@ -62,7 +62,8 @@ const s = StyleSheet.create({
     backgroundColor: C.surface,
   },
   icon: { marginLeft: 16 },
-  input: { flex: 1, minWidth: 0, minHeight: 54, paddingHorizontal: 12, fontSize: 16, color: C.ink, outlineWidth: 0 },
+  // En la web, sin posición propia el texto queda debajo del recuadro del foco.
+  input: { position: 'relative', zIndex: 1, flex: 1, minWidth: 0, minHeight: 54, paddingHorizontal: 12, fontSize: 16, color: C.ink, outlineWidth: 0 },
   eye: { width: 48, height: 48, marginRight: 4, alignItems: 'center', justifyContent: 'center' },
   hint: { fontSize: 13, lineHeight: 18, color: C.muted },
 });

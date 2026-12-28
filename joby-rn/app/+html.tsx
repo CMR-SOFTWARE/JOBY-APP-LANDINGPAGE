@@ -11,6 +11,7 @@ const CSS = `
 @media (prefers-reduced-motion:no-preference){[data-entrance]{animation:joby-in 240ms cubic-bezier(.23,1,.32,1) backwards}${STAGGER}[data-from=right]{animation-name:joby-right}[data-from=left]{animation-name:joby-left}}
 :focus-visible{outline:2px solid #C2410C;outline-offset:2px}
 input:focus-visible{outline-offset:0;border-radius:6px}
+input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus{-webkit-text-fill-color:#1C1410;-webkit-background-clip:text;transition:background-color 600000s}
 ::selection{background:#FFD9BD}
 @media (hover:hover) and (pointer:fine){[role=button],[role=tab],[role=link]{transition:filter 150ms ease}[role=button]:not([aria-disabled=true]):hover{filter:brightness(.96)}}
 `;

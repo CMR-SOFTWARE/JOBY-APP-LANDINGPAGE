@@ -53,7 +53,6 @@ const WorkerLoginScreen: React.FC = () => {
     haptics.error();
     setErrorMsg(msg);
     setSuccessMsg('');
-    setTimeout(() => setErrorMsg(''), 5000);
   };
 
   const handleLogin = async () => {

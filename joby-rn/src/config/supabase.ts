@@ -33,6 +33,9 @@ export function assertJwtAnonKey(key: string, label: string): void {
 
 const isWeb = Platform.OS === 'web';
 
+/** Dirección con la que se abrió la web. Se guarda acá porque Supabase borra el token de la URL apenas lo lee. */
+export const initialWebUrl = isWeb && typeof window !== 'undefined' ? window.location.href : null;
+
 /**
  * En web los dos clientes leen el token que viene en la URL (Google, recuperar contraseña).
  * Solo debe leerlo el dueño del enlace: el otro lo rechaza y borra su propia sesión.
